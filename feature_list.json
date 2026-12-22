@@ -21,7 +21,7 @@
       "description": "Completar la base de pruebas automatizadas del monorepo antes de implementar lógica de negocio, incorporando Vitest al frontend React y consolidando los tests unitarios y E2E existentes del backend.",
       "sdd": true,
       "sdd_language": "es",
-      "status": "pending",
+      "status": "done",
       "acceptance_criteria": [
         "apps/web dispone de Vitest y un entorno apropiado para probar componentes React y lógica TypeScript, con una prueba representativa y ejecutable.",
         "pnpm test ejecuta las pruebas unitarias de ambas aplicaciones; pnpm --filter bot test:e2e continúa ejecutando los E2E del backend.",

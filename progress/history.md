@@ -18,3 +18,13 @@
 - Confirmado con el usuario que cada jugador podrá cambiar a otra plaza disponible y cancelar su propia inscripción.
 - Primera feature prevista: `vitest-workspace`. Las demás siguen pendientes de sus especificaciones y aprobaciones individuales.
 - El validador SDD, el lint, TypeScript, los tests unitarios y E2E existentes y la compilación han pasado.
+
+## 2026-12-22 - Infraestructura de testing con Vitest (`vitest-workspace`)
+
+- Completada y aprobada la especificación SDD en español, con R1–R8 y T1–T7 implementadas y verificadas.
+- Incorporados Vitest, jsdom y Testing Library en `apps/web`, con tres pruebas del contador React y cinco pruebas de infraestructura TypeScript ejecutadas en Node.
+- Integradas las suites unitarias de ambas aplicaciones en `pnpm test`. La suite E2E del bot se ejecuta de forma independiente y se mantienen las pruebas previas. Actualizada la documentación de verificación y trazabilidad.
+- Corregida la invalidación de caché de `web#test` para los seis archivos externos del monorepo que leen las pruebas de infraestructura. Se comprobó que la modificación de la documentación cambia el hash de esta tarea y que la restauración recupera el hash original.
+- Verificación completa en verde, con 0 errores y avisos en lint, tipos correctos, 9 pruebas unitarias, 1 prueba E2E y build de ambas aplicaciones. Las suites se repitieron sin credenciales de Discord y sin reutilizar caché.
+- Segunda revisión independiente `APPROVED`, con R1–R8, T1–T7 y checkpoints C1–C6 conformes. Informes en `progress/impl_vitest-workspace.md` y `progress/review_vitest-workspace.md`.
+- El usuario aceptó explícitamente la implementación y solicitó invocar a `commiter`. Estado de la feature `done`. Cierre Git y PR delegados a `commiter`.
