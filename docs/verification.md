@@ -11,6 +11,7 @@
 | **Lint / static analysis** | `pnpm lint` | Mandatory, active |
 | **Typecheck / compilation** | `pnpm --filter bot exec tsc --noEmit && pnpm --filter web exec tsc -b` | Mandatory, active |
 | **Tests** | `pnpm test && pnpm --filter bot test:e2e` | Mandatory, active |
+| **PostgreSQL integration** | `pnpm --filter bot test:integration` | Obligatoria para features de persistencia |
 | **Build** | `pnpm build` | Mandatory when applicable or before release |
 
 ## Suites de pruebas
@@ -18,8 +19,11 @@
 - `pnpm test` ejecuta las pruebas unitarias de `apps/web` y `apps/bot` a través de Turborepo.
 - `pnpm --filter web test` ejecuta las pruebas del frontend. Las pruebas de React utilizan `jsdom` y Testing Library, y las pruebas TypeScript sin DOM utilizan el entorno Node de Vitest.
 - `pnpm --filter bot test:e2e` ejecuta la suite E2E del backend de forma independiente, mediante su propia configuración de Vitest. Mantener esta suite al día y ejecutarla junto con las pruebas unitarias en cada feature que afecte al bot o a la API.
+- `pnpm --filter bot test:integration` compila el backend y ejecuta la suite real de PostgreSQL, independiente de las suites ordinarias. Requiere `TEST_DATABASE_URL` explícita para la base local descartable `flaming_darkness_test`, según el procedimiento de `apps/bot/README.md`. Ejecutarla y registrar los resultados en cada feature que afecte a la persistencia o a las migraciones. Fallará si la URL está ausente, no es válida o PostgreSQL no está disponible.
 
 Las pruebas deben aislar los servicios externos mediante simulaciones cuando sea necesario y ejecutarse sin credenciales reales de Discord. Para verificar de nuevo las dos suites unitarias sin reutilizar la caché de Turborepo, ejecutar `pnpm test --force`.
+
+La instalación de dependencias y los scripts habituales del backend generan Prisma Client sin conexión a PostgreSQL. Si se modifica el esquema y se invoca TypeScript directamente, ejecutar previamente `pnpm --filter bot prisma:generate`. Las pruebas unitarias y E2E habituales no necesitan `DATABASE_URL` ni PostgreSQL.
 
 ## Verification Levels
 
@@ -65,5 +69,7 @@ Cada requisito `R<n>` de `specs/<name>/requirements.md` debe estar asociado a al
 ```bash
 pnpm lint && pnpm --filter bot exec tsc --noEmit && pnpm --filter web exec tsc -b && pnpm test && pnpm --filter bot test:e2e && pnpm build
 ```
+
+Para features de persistencia, añadir `pnpm --filter bot test:integration` con la base de pruebas dedicada disponible.
 
 If any check fails or required test infrastructure is missing, **do not** mark the feature `done`. Document the blocker in `progress/current.md` and set `"status": "blocked"` in `feature_list.json`.

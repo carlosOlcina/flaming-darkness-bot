@@ -28,14 +28,14 @@ describe('Workspace testing infrastructure', () => {
     for (const app of ['bot', 'web']) {
       expect(readWorkspaceJson(`apps/${app}/package.json`)).toMatchObject({
         name: app,
-        scripts: { test: 'vitest run' },
+        scripts: { test: app === 'bot' ? 'pnpm prisma:generate && vitest run' : 'vitest run' },
       })
     }
   })
 
   it('R4: keeps the bot unit and E2E discovery patterns separate', () => {
     expect(readWorkspaceJson('apps/bot/package.json')).toMatchObject({
-      scripts: { 'test:e2e': 'vitest run --config ./vitest.config.e2e.ts' },
+      scripts: { 'test:e2e': 'pnpm prisma:generate && vitest run --config ./vitest.config.e2e.ts' },
     })
 
     const unitConfig = readWorkspaceFile('apps/bot/vitest.config.ts')

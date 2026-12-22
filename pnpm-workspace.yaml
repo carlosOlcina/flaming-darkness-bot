@@ -3,3 +3,5 @@ packages:
   - "packages/*"
 allowBuilds:
   necord: false
+  '@prisma/engines': true
+  prisma: true
