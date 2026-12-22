@@ -8,6 +8,7 @@ node_modules
 dist
 dist-ssr
 *.tsbuildinfo
+apps/bot/src/generated/prisma/
 
 # Logs & caches
 *.log

@@ -27,6 +27,11 @@
     "dev": {
       "cache": false,
       "persistent": true
+    },
+    "bot#dev": {
+      "cache": false,
+      "persistent": true,
+      "passThroughEnv": ["DATABASE_URL"]
     }
   }
 }
