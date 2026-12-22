@@ -1,0 +1,187 @@
+{
+  "project": "flaming-darkness-bot",
+  "description": "Bot de Discord y aplicación web para el gremio Flamming Darkness de Albion Online, destinado exclusivamente a su servidor. El objetivo es facilitar la organización de CTA (Call to Arms) con inscripciones intuitivas y composiciones de varias parties, con nombres personalizados. En el MVP, los administradores del gremio gestionan composiciones y sus parties y plazas de combate desde la web, mientras los miembros crean CTA a partir de las composiciones y se inscriben desde Discord. Los roles y el número de plazas de cada party se definen en la composición y son fijos en el MVP. Cada jugador puede cambiar su inscripción a otra plaza disponible o cancelar su propia inscripción. El creador del CTA y los administradores pueden modificarlo y cancelarlo. La expulsión de inscritos, la gestión de builds y su entrega individual en mensajes efímeros según el rol elegido se abordarán en features posteriores. La identidad visual oficial del gremio (fuentes, imágenes y sistema de diseño) se facilitará al comenzar el frontend.",
+  "rules": {
+    "one_feature_at_a_time": true,
+    "require_tests_to_close": true,
+    "require_approved_spec_to_implement": true,
+    "valid_status": [
+      "pending",
+      "spec_ready",
+      "in_progress",
+      "done",
+      "blocked"
+    ],
+    "sdd_required_when": "feature has \"sdd\": true"
+  },
+  "features": [
+    {
+      "name": "vitest-workspace",
+      "title": "Infraestructura de testing con Vitest",
+      "description": "Completar la base de pruebas automatizadas del monorepo antes de implementar lógica de negocio, incorporando Vitest al frontend React y consolidando los tests unitarios y E2E existentes del backend.",
+      "sdd": true,
+      "sdd_language": "es",
+      "status": "pending",
+      "acceptance_criteria": [
+        "apps/web dispone de Vitest y un entorno apropiado para probar componentes React y lógica TypeScript, con una prueba representativa y ejecutable.",
+        "pnpm test ejecuta las pruebas unitarias de ambas aplicaciones; pnpm --filter bot test:e2e continúa ejecutando los E2E del backend.",
+        "Las pruebas existentes se mantienen operativas y las nuevas pueden ejecutarse de forma repetible sin credenciales reales de Discord.",
+        "docs/verification.md refleja los comandos reales de testing y los requisitos de cobertura para las futuras features. Lint, tipos, tests y build pasan."
+      ]
+    },
+    {
+      "name": "prisma-postgresql",
+      "title": "Infraestructura de persistencia con Prisma y PostgreSQL",
+      "description": "Incorporar Prisma a apps/bot y establecer la conexión con PostgreSQL, el ciclo de migraciones y la infraestructura de integración para que los modelos del MVP se introduzcan en sus propias features.",
+      "sdd": true,
+      "sdd_language": "es",
+      "status": "pending",
+      "acceptance_criteria": [
+        "El backend dispone de Prisma Client integrado con NestJS, compatible con TypeScript ESM y los comandos del monorepo.",
+        "La conexión se configura mediante DATABASE_URL en el entorno del backend, con un ejemplo documentado y sin credenciales versionadas.",
+        "La generación del cliente y las migraciones pueden ejecutarse de forma reproducible en desarrollo y contra PostgreSQL gestionado.",
+        "Se definen mecanismos de aislamiento de la persistencia para pruebas, con pruebas automatizadas del acceso a datos y sin depender de la base de datos de producción.",
+        "La infraestructura queda preparada para los modelos de composición, CTA e inscripciones, que se definirán en sus especificaciones correspondientes."
+      ]
+    },
+    {
+      "name": "backend-docker",
+      "title": "Imagen Docker del backend y bot de Discord",
+      "description": "Empaquetar apps/bot y sus dependencias del monorepo en una imagen Docker lista para el despliegue conjunto de la API NestJS y el bot de Discord, conectada a la base de datos gestionada.",
+      "sdd": true,
+      "sdd_language": "es",
+      "status": "pending",
+      "acceptance_criteria": [
+        "La imagen se construye de forma reproducible desde el monorepo, incluye el código compilado y el cliente de Prisma generado, y arranca el proceso del backend.",
+        "El contenedor recibe su configuración y secretos mediante variables de entorno en tiempo de ejecución, sin incluir archivos .env ni credenciales en la imagen.",
+        "Se verifica que el contenedor expone la API y puede usar PostgreSQL externo; el procedimiento de migraciones y arranque queda documentado.",
+        "Se documentan y verifican los comandos de construcción y ejecución, y el backend sigue superando sus tests.",
+        "El alcance del contenedor es apps/bot. El frontend se desplegará en Vercel y PostgreSQL en un servicio gestionado."
+      ]
+    },
+    {
+      "name": "discord-bot-foundation",
+      "title": "Integración base del bot con Discord y el gremio",
+      "description": "Activar necord y discord.js en NestJS, establecer los puntos de entrada de las interacciones y limitar las operaciones al servidor de Flamming Darkness. Preparar una integración simulada para desarrollo y pruebas sin claves reales.",
+      "sdd": true,
+      "sdd_language": "es",
+      "status": "pending",
+      "acceptance_criteria": [
+        "La aplicación NestJS inicia la API HTTP y la integración del bot con necord en el mismo backend al usar una configuración real válida.",
+        "El identificador del servidor autorizado y el token del bot se suministran por variables de entorno, con ejemplos seguros y validación de configuración.",
+        "Las interacciones del bot se limitan al servidor de Flamming Darkness y se rechazan las provenientes de otros servidores.",
+        "El desarrollo local y las pruebas pueden simular las respuestas de Discord sin conectarse a su servicio con credenciales reales; la simulación está deshabilitada en producción.",
+        "Los handlers de Discord delegan en servicios del backend y se cubren con Vitest y pruebas E2E reproducibles."
+      ]
+    },
+    {
+      "name": "discord-oauth-access-control",
+      "title": "Autenticación Discord OAuth2 y permisos del gremio",
+      "description": "Desarrollar la autenticación HTTP mediante Discord OAuth2 y comprobar de forma centralizada la pertenencia al gremio y los permisos de administración. La integración deberá contar con datos simulados utilizables en desarrollo.",
+      "sdd": true,
+      "sdd_language": "es",
+      "status": "pending",
+      "acceptance_criteria": [
+        "La API permite iniciar sesión con Discord OAuth2, completar el retorno de OAuth, consultar la identidad autenticada y cerrar la sesión mediante un mecanismo seguro definido en la spec.",
+        "DISCORD_CLIENT_ID y DISCORD_CLIENT_SECRET se leen de la configuración privada del backend; las URLs y la integración entre el frontend en Vercel y el backend se documentan.",
+        "La autorización verifica la pertenencia al servidor de Flamming Darkness y los permisos de administradores y miembros, usando la regla de permisos de Discord acordada en la spec.",
+        "Los endpoints de administración rechazan a usuarios no autenticados, externos al gremio o sin permiso, con comprobación en el servidor.",
+        "El modo de desarrollo permite simular administradores, miembros y respuestas de error de Discord sin credenciales reales, y se verifica que ese modo no puede habilitarse en producción.",
+        "Las pruebas unitarias y E2E cubren inicio de sesión, sesión inválida y autorización de los distintos tipos de usuario."
+      ]
+    },
+    {
+      "name": "composition-management-api",
+      "title": "Modelo de composiciones, parties y roles de combate",
+      "description": "Implementar el modelo persistente y la API HTTP para que los administradores del gremio puedan definir y gestionar las composiciones reutilizables que sirven de plantilla para los CTA.",
+      "sdd": true,
+      "sdd_language": "es",
+      "status": "pending",
+      "acceptance_criteria": [
+        "Un administrador puede crear, listar y consultar composiciones mediante la API, así como gestionar los campos modificables definidos en la spec.",
+        "Una composición admite una o varias parties ordenadas, con nombres por defecto como Party 1 y Party 2 o nombres personalizados.",
+        "Al crear una composición se definen los roles de combate y el número de plazas correspondientes a cada party. Una vez creada, su distribución de roles y plazas permanece fija en el MVP.",
+        "La estructura se persiste en PostgreSQL mediante Prisma y se recupera íntegramente para poder reutilizarla al crear CTA.",
+        "Solo los administradores pueden realizar las operaciones de gestión; los miembros autorizados pueden consultar las composiciones disponibles para organizar CTA.",
+        "La spec define y prueba las validaciones de las composiciones y el tratamiento de las composiciones que ya se usan en CTA, preservando la integridad de los datos."
+      ]
+    },
+    {
+      "name": "web-foundation-authentication",
+      "title": "Base del panel web, identidad visual y sesión de Discord",
+      "description": "Preparar la aplicación React para funcionar como panel de gestión del gremio, incorporando el sistema de diseño oficial y la autenticación web contra la API. Requiere las imágenes, fuentes y demás recursos de diseño que proporcionará el usuario.",
+      "sdd": true,
+      "sdd_language": "es",
+      "status": "pending",
+      "acceptance_criteria": [
+        "El frontend utiliza los recursos y las convenciones del sistema de diseño de Flamming Darkness proporcionado por el usuario.",
+        "La web dispone de una entrada de autenticación con Discord, muestra el estado de sesión y permite cerrar sesión.",
+        "Las vistas administrativas quedan protegidas, muestran estados adecuados de carga, error y acceso denegado, y las restricciones también se verifican en la API.",
+        "El frontend puede utilizar la integración OAuth simulada para el desarrollo y la integración real para su futuro despliegue en Vercel.",
+        "Los flujos de sesión, navegación y protección de vistas cuentan con pruebas de Vitest y el frontend supera lint, tipos y build."
+      ]
+    },
+    {
+      "name": "web-composition-management",
+      "title": "Panel web para gestionar composiciones y parties",
+      "description": "Construir la primera funcionalidad principal de la web. Los administradores pueden preparar composiciones reutilizables para CTA mediante un flujo claro de creación, consulta y gestión.",
+      "sdd": true,
+      "sdd_language": "es",
+      "status": "pending",
+      "acceptance_criteria": [
+        "El panel muestra las composiciones disponibles y permite a los administradores crear y consultar composiciones utilizando la API HTTP.",
+        "El formulario permite definir varias parties, usar nombres personalizados y configurar sus roles y número de plazas al crear la composición.",
+        "La interfaz presenta un resumen claro de cada party y sus plazas, valida los datos y comunica los resultados y errores de persistencia.",
+        "La gestión de una composición existente respeta las operaciones fijadas en el backend. Las plazas y los roles definidos en su creación no se pueden cambiar.",
+        "Las vistas respetan el sistema de diseño del gremio, los permisos de administración y cuentan con pruebas de los principales flujos y errores en Vitest."
+      ]
+    },
+    {
+      "name": "cta-creation",
+      "title": "Creación y publicación de CTA en Discord",
+      "description": "Permitir que los miembros de Flamming Darkness organicen un CTA desde Discord a partir de una composición creada previamente por los administradores, persistiendo el evento y mostrando sus parties y plazas.",
+      "sdd": true,
+      "sdd_language": "es",
+      "status": "pending",
+      "acceptance_criteria": [
+        "Un miembro autorizado puede iniciar la creación de un CTA mediante una interacción de Discord y seleccionar una composición disponible.",
+        "El flujo solicita los datos básicos del evento acordados en la spec, incluida su identificación y fecha y hora.",
+        "El CTA conserva la referencia al organizador y la distribución de parties y plazas derivada de la composición seleccionada; su estado se persiste mediante Prisma.",
+        "Al crear un CTA el bot publica en Discord un mensaje identificable que muestra su información, todas las parties y sus roles y plazas disponibles.",
+        "Se mantienen independientes los CTA aunque utilicen la misma composición. Un fallo de publicación o persistencia tiene un tratamiento reproducible y no crea eventos duplicados durante un reintento.",
+        "Los servicios y las interacciones se prueban con Vitest, incluyendo el flujo E2E de creación y publicación simulada."
+      ]
+    },
+    {
+      "name": "cta-signups",
+      "title": "Inscripciones y cambios de plaza en CTA",
+      "description": "Habilitar la inscripción interactiva desde Discord. Cada jugador elige una plaza en una party, puede cambiar su propia plaza a otra disponible y cancelar su inscripción. El mensaje público refleja la ocupación actual.",
+      "sdd": true,
+      "sdd_language": "es",
+      "status": "pending",
+      "acceptance_criteria": [
+        "Un miembro del gremio puede seleccionar un CTA disponible, una party y un rol con plazas libres e inscribirse desde Discord.",
+        "Cada jugador puede ocupar una única plaza por CTA; las inscripciones se persisten y se asocian al evento, la party, el rol y el jugador.",
+        "Un jugador puede cambiar su inscripción a otra plaza que esté disponible o cancelar su propia inscripción; si el cambio falla conserva su plaza anterior.",
+        "El backend impide superar el número de plazas fijado en la composición, incluso ante solicitudes simultáneas, clics duplicados o reintentos.",
+        "El mensaje del CTA refleja la ocupación y disponibilidad de las distintas parties tras inscripciones, cambios y cancelaciones, con respuestas claras ante conflictos o plazas ocupadas.",
+        "Se prueban la inscripción, cambio, cancelación, falta de permiso, duplicidad y concurrencia con Vitest y E2E del bot."
+      ]
+    },
+    {
+      "name": "cta-management",
+      "title": "Edición y cancelación de CTA por organizadores y administradores",
+      "description": "Completar el ciclo de vida de los CTA permitiendo al organizador y a los administradores modificar los datos permitidos del evento o cancelarlo mediante Discord, conservando las inscripciones y la integridad de sus parties.",
+      "sdd": true,
+      "sdd_language": "es",
+      "status": "pending",
+      "acceptance_criteria": [
+        "El creador del CTA y los administradores del gremio pueden acceder a las acciones de edición y cancelación. Los demás miembros reciben una denegación si intentan ejecutarlas.",
+        "La edición actualiza únicamente los campos del evento permitidos por la spec, conserva las inscripciones existentes y respeta la estructura fija de roles y plazas de la composición.",
+        "La cancelación persiste el nuevo estado del CTA, actualiza su mensaje público y bloquea nuevas inscripciones o cambios de plaza.",
+        "Las operaciones de administración del evento respetan las inscripciones de otros jugadores. La expulsión de inscritos queda fuera del MVP.",
+        "Las pruebas unitarias y E2E verifican permisos, persistencia, coherencia del mensaje y el flujo completo de crear un CTA, inscribirse, modificar su información y cancelarlo."
+      ]
+    }
+  ]
+}
