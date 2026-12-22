@@ -12,6 +12,18 @@
     "test": {
       "dependsOn": ["^build"]
     },
+    "web#test": {
+      "dependsOn": ["^build"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/turbo.json",
+        "$TURBO_ROOT$/apps/bot/package.json",
+        "$TURBO_ROOT$/apps/bot/vitest.config.ts",
+        "$TURBO_ROOT$/apps/bot/vitest.config.e2e.ts",
+        "$TURBO_ROOT$/docs/verification.md"
+      ]
+    },
     "dev": {
       "cache": false,
       "persistent": true

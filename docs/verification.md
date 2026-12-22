@@ -13,15 +13,22 @@
 | **Tests** | `pnpm test && pnpm --filter bot test:e2e` | Mandatory, active |
 | **Build** | `pnpm build` | Mandatory when applicable or before release |
 
-Current coverage: `pnpm test` currently runs the bot unit tests only. Add Vitest to `apps/web` as part of the frontend testing setup so that the root test command also runs web tests. Keep the bot E2E suite up to date and run it alongside unit tests for every feature that affects the bot or API.
+## Suites de pruebas
+
+- `pnpm test` ejecuta las pruebas unitarias de `apps/web` y `apps/bot` a través de Turborepo.
+- `pnpm --filter web test` ejecuta las pruebas del frontend. Las pruebas de React utilizan `jsdom` y Testing Library, y las pruebas TypeScript sin DOM utilizan el entorno Node de Vitest.
+- `pnpm --filter bot test:e2e` ejecuta la suite E2E del backend de forma independiente, mediante su propia configuración de Vitest. Mantener esta suite al día y ejecutarla junto con las pruebas unitarias en cada feature que afecte al bot o a la API.
+
+Las pruebas deben aislar los servicios externos mediante simulaciones cuando sea necesario y ejecutarse sin credenciales reales de Discord. Para verificar de nuevo las dos suites unitarias sin reutilizar la caché de Turborepo, ejecutar `pnpm test --force`.
 
 ## Verification Levels
 
 ### Level 1 — Unit and Integration Tests (Mandatory)
 
-Every new public function, service, or module with logic must have at least one test that:
-1. Covers the happy path and asserts the concrete expected outcome.
-2. Covers at least one relevant error path or edge case.
+Cada función pública, servicio o módulo nuevo con lógica debe tener pruebas que:
+
+1. Cubran el caso de éxito y comprueben el resultado concreto esperado.
+2. Cubran al menos un caso de error o caso límite relevante.
 
 ```bash
 pnpm test && pnpm --filter bot test:e2e
@@ -44,7 +51,7 @@ pnpm build
 
 ### Level 4 — Requirement Traceability (Mandatory for `"sdd": true`)
 
-Every `R<n>` in `specs/<name>/requirements.md` must map to at least one concrete test in the project test suite. `reviewer` rejects the feature if coverage is missing.
+Cada requisito `R<n>` de `specs/<name>/requirements.md` debe estar asociado a al menos una prueba automatizada concreta del proyecto. `reviewer` rechaza la feature si falta cobertura.
 
 ## Anti-Patterns (Do Not)
 
