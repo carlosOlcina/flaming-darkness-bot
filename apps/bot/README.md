@@ -31,6 +31,37 @@
 $ pnpm install
 ```
 
+## Persistencia PostgreSQL
+
+Desde la raíz del monorepo, copia `apps/bot/.env.example` a `apps/bot/.env` y configura `DATABASE_URL`. En Windows PowerShell, usa `Copy-Item apps/bot/.env.example apps/bot/.env`; en shell, `cp apps/bot/.env.example apps/bot/.env`. La conexión local tiene la forma `postgresql://USUARIO:CONTRASEÑA@localhost:5432/BASE`. Los valores del entorno del proceso prevalecen sobre `.env`. En despliegues, suministra la URL privada mediante el gestor de configuración, incluyendo las opciones SSL que requiera PostgreSQL.
+
+Al ejecutar `pnpm dev` desde la raíz, Turborepo entrega `DATABASE_URL` del entorno al backend de desarrollo de forma exclusiva.
+
+El backend comprueba la conexión al iniciar. Ante una URL incorrecta o una base inaccesible, el arranque falla. La instalación y los comandos habituales de compilación y pruebas generan el cliente sin conectarse a la base. Si se edita el esquema, regenera el cliente antes de invocar directamente TypeScript.
+
+```bash
+pnpm --filter bot prisma:generate
+pnpm --filter bot prisma:validate
+```
+
+En desarrollo, con `DATABASE_URL` apuntando a una base de desarrollo, modifica `apps/bot/prisma/schema.prisma`, genera y aplica una migración, regenera el cliente y revisa el SQL de `apps/bot/prisma/migrations/` antes de versionarlo junto con el esquema.
+
+```bash
+pnpm --filter bot prisma:migrate:dev --name nombre_de_migracion
+pnpm --filter bot prisma:generate
+```
+
+`migrate dev` precisa permisos para crear una base de datos sombra, o una base sombra separada configurada en Prisma Config. El esquema actual carece de modelos, por lo que inicialmente no hay migraciones de dominio que generar.
+
+En un PostgreSQL gestionado, utiliza su conexión directa con permisos de migración, configura `DATABASE_URL` y aplica las migraciones versionadas antes de iniciar la aplicación, manteniendo la CLI disponible durante esta fase.
+
+```bash
+pnpm --filter bot prisma:migrate:deploy
+pnpm --filter bot prisma:migrate:status
+```
+
+El despliegue no requiere base sombra. Cuando existan migraciones de dominio, el segundo comando comprueba el historial de migraciones. El backend no realiza migraciones durante su arranque.
+
 ## Compile and run the project
 
 ```bash
@@ -56,6 +87,31 @@ $ pnpm run test:e2e
 # test coverage
 $ pnpm run test:cov
 ```
+
+### Integración real con PostgreSQL
+
+Las suites unitarias y E2E habituales usan dobles de prueba y funcionan sin PostgreSQL. La suite independiente requiere una base local descartable dedicada, en un puerto separado. Por ejemplo, desde la raíz, inicia PostgreSQL 17 mediante Docker con credenciales exclusivamente ficticias:
+
+```bash
+docker run --rm --name flaming-darkness-prisma-test -e POSTGRES_USER=prisma_test -e POSTGRES_PASSWORD=prisma_test -e POSTGRES_DB=flaming_darkness_test -p 127.0.0.1:55432:5432 -d postgres:17-alpine
+docker exec flaming-darkness-prisma-test pg_isready -U prisma_test -d flaming_darkness_test
+```
+
+Tras comprobar que el servidor acepta conexiones, asigna la URL explícitamente. En PowerShell (Windows):
+
+```powershell
+$env:TEST_DATABASE_URL = 'postgresql://prisma_test:prisma_test@127.0.0.1:55432/flaming_darkness_test'
+pnpm --filter bot test:integration
+Remove-Item Env:TEST_DATABASE_URL
+```
+
+En shell:
+
+```bash
+TEST_DATABASE_URL='postgresql://prisma_test:prisma_test@127.0.0.1:55432/flaming_darkness_test' pnpm --filter bot test:integration
+```
+
+La suite comprueba la conexión del backend compilado y el ciclo de una migración temporal en un esquema exclusivo que elimina al finalizar. Rechaza destinos externos, otras bases y parámetros de conexión adicionales, y exige `TEST_DATABASE_URL` en el entorno del proceso. Finaliza el servidor dedicado con `docker stop flaming-darkness-prisma-test`.
 
 ## Deployment
 

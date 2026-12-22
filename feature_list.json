@@ -35,7 +35,7 @@
       "description": "Incorporar Prisma a apps/bot y establecer la conexión con PostgreSQL, el ciclo de migraciones y la infraestructura de integración para que los modelos del MVP se introduzcan en sus propias features.",
       "sdd": true,
       "sdd_language": "es",
-      "status": "pending",
+      "status": "done",
       "acceptance_criteria": [
         "El backend dispone de Prisma Client integrado con NestJS, compatible con TypeScript ESM y los comandos del monorepo.",
         "La conexión se configura mediante DATABASE_URL en el entorno del backend, con un ejemplo documentado y sin credenciales versionadas.",
