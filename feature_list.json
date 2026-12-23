@@ -45,6 +45,21 @@
       ]
     },
     {
+      "name": "monorepo-structure",
+      "title": "Estructura modular del monorepo Turborepo",
+      "description": "Organizar el monorepo en aplicaciones, paquetes compartidos y herramientas de importación según la estructura acordada, trasladando la propiedad de Prisma y PostgreSQL al paquete database y preparando los límites de las integraciones futuras.",
+      "sdd": true,
+      "sdd_language": "es",
+      "status": "done",
+      "acceptance_criteria": [
+        "Se establece la estructura apps/, packages/, tools/ y .github/workflows/ indicada para el monorepo.",
+        "El workspace pnpm y el grafo de tareas de Turborepo descubren los paquetes y sus dependencias reales.",
+        "packages/database aloja la infraestructura Prisma y PostgreSQL existente, con el backend como consumidor y preservando los comandos y pruebas de persistencia.",
+        "Los paquetes albion-sdk, contracts e image-renderer y las herramientas asset-importer y game-data-importer tienen sus límites y responsabilidades documentados para su implementación progresiva.",
+        "Los comandos de verificación del monorepo y la integración PostgreSQL siguen pasando."
+      ]
+    },
+    {
       "name": "backend-docker",
       "title": "Imagen Docker del backend y bot de Discord",
       "description": "Empaquetar apps/bot y sus dependencias del monorepo en una imagen Docker lista para el despliegue conjunto de la API NestJS y el bot de Discord, conectada a la base de datos gestionada.",

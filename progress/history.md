@@ -39,3 +39,14 @@
 - Segunda revisión independiente `APPROVED`, con R1–R13, T1–T7 y checkpoints C1–C6 conformes. Informes en `progress/impl_prisma-postgresql.md` y `progress/review_prisma-postgresql.md`.
 - El usuario aceptó explícitamente la implementación y autorizó su cierre mediante PR. Estado de la feature `done`. Cierre Git y PR delegados a `commiter`.
 - Verificación de cierre repetida por `leader`: lint, tipos de ambas aplicaciones, 42 pruebas unitarias, 1 prueba HTTP E2E y build satisfactorios. La integración PostgreSQL ya había sido verificada tras los últimos cambios de implementación.
+
+## 2026-12-22 - Estructura modular del monorepo Turborepo (`monorepo-structure`)
+
+- Especificación SDD aprobada en español, con 20 requisitos R1–R20 y siete tareas T1–T7 implementados y verificados.
+- Integrados en pnpm y Turborepo los cuatro paquetes TypeScript ESM privados `albion-sdk`, `database`, `contracts` e `image-renderer`, con Zod y Sharp como dependencias de ejecución de los paquetes correspondientes. La consulta de precios de mercado quedó reservada para una integración futura fuera del MVP.
+- Trasladada la configuración, generación, esquema, migraciones y adaptador Prisma a `packages/database`, conservando el ciclo de vida de NestJS y los wrappers Prisma del bot. Añadidas las bases de los importadores de assets en Rust y datos estáticos en TypeScript, y el directorio reservado de workflows de GitHub.
+- Verificada la instalación limpia con lockfile congelado, recuperación desde la caché Turbo y ejecución de `pnpm dev` con respuestas HTTP 200 para ambas aplicaciones. Corregidos tras la primera revisión `CHANGES_REQUESTED` el reenvío de flags de generación de Prisma y los tiempos de espera de la prueba de entorno.
+- Verificación final independiente satisfactoria, con lint sin errores ni avisos, tipos correctos, 60 pruebas unitarias sin caché, 1 prueba E2E, 3 pruebas reales de PostgreSQL, 2 pruebas Rust y siete builds. Se retiró el contenedor PostgreSQL descartable tras la revisión.
+- Segunda revisión independiente `APPROVED`, con R1–R20, T1–T7 y checkpoints C1–C6 conformes. Informes en `progress/impl_monorepo-structure.md` y `progress/review_monorepo-structure.md`.
+- El usuario aceptó explícitamente la implementación y autorizó su cierre mediante PR. Estado de la feature `done`. Cierre Git y PR delegados a `commiter`.
+- Verificación general de cierre repetida por `leader` con exit 0 para lint, tipos, 60 pruebas unitarias, 1 E2E y siete builds. La integración PostgreSQL y las pruebas Rust ya habían sido verificadas tras los últimos cambios de implementación.

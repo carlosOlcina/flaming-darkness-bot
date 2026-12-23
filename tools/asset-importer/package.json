@@ -1,0 +1,10 @@
+{
+  "name": "@flaming-darkness/asset-importer",
+  "private": true,
+  "version": "0.0.0",
+  "scripts": {
+    "cargo:run": "cargo run --locked --",
+    "cargo:test": "cargo test --locked",
+    "cargo:build": "cargo build --locked"
+  }
+}

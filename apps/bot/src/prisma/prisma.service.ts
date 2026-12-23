@@ -1,9 +1,5 @@
 import { Injectable, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
-import { PrismaPg } from '@prisma/adapter-pg';
-import { PrismaClient } from '../generated/prisma/client.js';
-import { requireDatabaseUrl } from './database-url.js';
-
-const CONNECTION_TIMEOUT_MS = 5000;
+import { PrismaClient, createPrismaAdapter } from '@flaming-darkness/database';
 
 @Injectable()
 export class PrismaService
@@ -11,13 +7,7 @@ export class PrismaService
   implements OnModuleInit, OnModuleDestroy
 {
   constructor() {
-    const connectionString = requireDatabaseUrl(process.env.DATABASE_URL);
-    super({
-      adapter: new PrismaPg({
-        connectionString,
-        connectionTimeoutMillis: CONNECTION_TIMEOUT_MS,
-      }),
-    });
+    super({ adapter: createPrismaAdapter(process.env.DATABASE_URL) });
   }
 
   async onModuleInit(): Promise<void> {

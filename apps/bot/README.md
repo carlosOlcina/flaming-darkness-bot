@@ -37,14 +37,14 @@ Desde la raíz del monorepo, copia `apps/bot/.env.example` a `apps/bot/.env` y c
 
 Al ejecutar `pnpm dev` desde la raíz, Turborepo entrega `DATABASE_URL` del entorno al backend de desarrollo de forma exclusiva.
 
-El backend comprueba la conexión al iniciar. Ante una URL incorrecta o una base inaccesible, el arranque falla. La instalación y los comandos habituales de compilación y pruebas generan el cliente sin conectarse a la base. Si se edita el esquema, regenera el cliente antes de invocar directamente TypeScript.
+El backend consume @flaming-darkness/database y comprueba la conexión al iniciar. El paquete centraliza Prisma; los comandos del bot delegan en ese paquete. Ante una URL incorrecta o una base inaccesible, el arranque falla. La instalación y los comandos habituales de compilación y pruebas generan el cliente sin conectarse a la base. Si se edita el esquema, regenera el cliente antes de invocar directamente TypeScript.
 
 ```bash
 pnpm --filter bot prisma:generate
 pnpm --filter bot prisma:validate
 ```
 
-En desarrollo, con `DATABASE_URL` apuntando a una base de desarrollo, modifica `apps/bot/prisma/schema.prisma`, genera y aplica una migración, regenera el cliente y revisa el SQL de `apps/bot/prisma/migrations/` antes de versionarlo junto con el esquema.
+En desarrollo, con `DATABASE_URL` apuntando a una base de desarrollo, modifica `packages/database/prisma/schema.prisma`, genera y aplica una migración, regenera el cliente y revisa el SQL de `packages/database/prisma/migrations/` antes de versionarlo junto con el esquema.
 
 ```bash
 pnpm --filter bot prisma:migrate:dev --name nombre_de_migracion
