@@ -60,6 +60,70 @@
       ]
     },
     {
+      "name": "albion-game-data-schema",
+      "title": "Modelo de datos estáticos de Albion y migraciones PostgreSQL",
+      "description": "Definir las tablas del catálogo de Albion que necesitarán las funcionalidades del gremio, a partir de una fuente de datos estáticos identificada y versionable. Crear los modelos Prisma y las migraciones en packages/database antes de implementar los importadores o servicios que los consumirán.",
+      "sdd": true,
+      "sdd_language": "es",
+      "status": "pending",
+      "acceptance_criteria": [
+        "La spec identifica las fuentes, versiones, formatos, identificadores y datos disponibles necesarios para el catálogo, con el alcance del gremio y las relaciones que realmente existen en los datos de Albion.",
+        "Los modelos representan los objetos y equipamiento, sus categorías, ranuras, niveles, encantamientos y habilidades asociadas cuando proceda, con identificadores de Albion estables y los nombres localizados requeridos.",
+        "Las relaciones, restricciones, claves únicas e índices preservan la integridad del catálogo y permiten relacionarlo con futuras composiciones y builds.",
+        "Se versionan las migraciones Prisma en packages/database y se comprueba su aplicación reproducible sobre una base PostgreSQL vacía.",
+        "La estrategia de actualización conserva las referencias de los datos del gremio al cambiar la versión del catálogo. Los precios de mercado quedan fuera del alcance.",
+        "Las pruebas de integración verifican el esquema migrado, sus relaciones y restricciones."
+      ]
+    },
+    {
+      "name": "albion-game-data-import",
+      "title": "Importación y actualización de datos estáticos de Albion",
+      "description": "Implementar packages/albion-sdk/src/game-data y tools/game-data-importer para obtener, validar, normalizar y cargar el catálogo de Albion en las tablas migradas. Preparar un proceso de importación inicial y actualizaciones por versión que se ejecute de forma independiente del backend.",
+      "sdd": true,
+      "sdd_language": "es",
+      "status": "pending",
+      "acceptance_criteria": [
+        "La CLI TypeScript permite importar los datos estáticos desde la fuente y el formato aprobados, mediante un comando documentado que registra la versión importada.",
+        "El SDK define y valida los datos de entrada; el importador normaliza los identificadores, nombres, variantes y relaciones conforme al esquema de Albion.",
+        "La carga inicial y sus reintentos son idempotentes, preservan las relaciones y no generan registros duplicados.",
+        "Las actualizaciones incorporan cambios del catálogo con un tratamiento explícito de elementos retirados, conservando las referencias persistentes del gremio y sin modificar sus datos propios.",
+        "Los errores de formato, origen o escritura tienen un resultado verificable y evitan dejar una importación parcial inconsistente.",
+        "Las pruebas usan conjuntos de datos reproducibles y PostgreSQL dedicado, y cubren la importación inicial, repetición, actualización y errores sin depender de credenciales de producción."
+      ]
+    },
+    {
+      "name": "albion-asset-import",
+      "title": "Procesamiento e importación de assets de Albion a S3",
+      "description": "Implementar la CLI Rust de tools/asset-importer para procesar los recursos gráficos necesarios para el catálogo de Albion y publicarlos en almacenamiento compatible con S3. Establecer una correspondencia estable entre los identificadores del catálogo y los recursos que consumirán la web y el generador de imágenes.",
+      "sdd": true,
+      "sdd_language": "es",
+      "status": "pending",
+      "acceptance_criteria": [
+        "La spec define las fuentes utilizables, los tipos de recursos, los formatos de salida y la convención de claves de almacenamiento por identificador de Albion.",
+        "La CLI Rust permite procesar en lote los recursos seleccionados y generar resultados en los formatos y dimensiones acordados.",
+        "La importación publica en un destino S3 configurado y permite reejecuciones sin duplicados, con tratamiento de cambios y fallos de subida.",
+        "Los identificadores y claves de los assets se corresponden de forma verificable con el catálogo de datos estáticos, de modo que sus consumidores puedan resolverlos.",
+        "El proceso se ejecuta de forma independiente del backend y recibe configuración y credenciales mediante el entorno.",
+        "Las pruebas Rust cubren el procesamiento y los errores con recursos reproducibles y almacenamiento local o simulado, sin exigir un bucket de producción."
+      ]
+    },
+    {
+      "name": "guild-domain-schema",
+      "title": "Modelo de datos del gremio y migraciones del MVP",
+      "description": "Definir antes de programar la lógica de negocio las tablas propias del gremio para composiciones, parties, roles y plazas, CTA e inscripciones. Establecer la identidad Discord necesaria, los vínculos con datos de Albion cuando correspondan y las restricciones de integridad mediante Prisma y PostgreSQL.",
+      "sdd": true,
+      "sdd_language": "es",
+      "status": "pending",
+      "acceptance_criteria": [
+        "Se definen y versionan las tablas y relaciones necesarias para composiciones reutilizables, parties ordenadas, roles y plazas fijas, CTA e inscripciones del MVP.",
+        "El modelo representa las identidades Discord necesarias para organizadores e inscritos, los estados de CTA y su distribución de plazas de forma persistente.",
+        "Las restricciones y transacciones previstas permiten preservar referencias, unicidad de la inscripción por jugador y CTA, y capacidad de las plazas bajo concurrencia.",
+        "La spec identifica las referencias necesarias al catálogo de Albion y distingue los datos propios del gremio de los datos que actualizan los importadores. La gestión de builds sigue su propia planificación.",
+        "Las migraciones se aplican sobre una base vacía y sobre una base con el catálogo de Albion previamente migrado e importado, conservando los datos existentes.",
+        "Las pruebas PostgreSQL verifican las relaciones, restricciones y migraciones que utilizarán las posteriores features de backend."
+      ]
+    },
+    {
       "name": "backend-docker",
       "title": "Imagen Docker del backend y bot de Discord",
       "description": "Empaquetar apps/bot y sus dependencias del monorepo en una imagen Docker lista para el despliegue conjunto de la API NestJS y el bot de Discord, conectada a la base de datos gestionada.",
@@ -69,7 +133,7 @@
       "acceptance_criteria": [
         "La imagen se construye de forma reproducible desde el monorepo, incluye el código compilado y el cliente de Prisma generado, y arranca el proceso del backend.",
         "El contenedor recibe su configuración y secretos mediante variables de entorno en tiempo de ejecución, sin incluir archivos .env ni credenciales en la imagen.",
-        "Se verifica que el contenedor expone la API y puede usar PostgreSQL externo; el procedimiento de migraciones y arranque queda documentado.",
+        "Se verifica que el contenedor expone la API y puede usar PostgreSQL externo con las migraciones del catálogo de Albion y del gremio. El procedimiento de migraciones, importación de datos y arranque queda documentado, manteniendo los importadores como procesos explícitos.",
         "Se documentan y verifican los comandos de construcción y ejecución, y el backend sigue superando sus tests.",
         "El alcance del contenedor es apps/bot. El frontend se desplegará en Vercel y PostgreSQL en un servicio gestionado."
       ]
@@ -107,8 +171,8 @@
     },
     {
       "name": "composition-management-api",
-      "title": "Modelo de composiciones, parties y roles de combate",
-      "description": "Implementar el modelo persistente y la API HTTP para que los administradores del gremio puedan definir y gestionar las composiciones reutilizables que sirven de plantilla para los CTA.",
+      "title": "API de composiciones, parties y roles de combate",
+      "description": "Implementar los servicios y la API HTTP sobre el modelo persistente ya migrado del gremio para que los administradores puedan definir y gestionar las composiciones reutilizables que sirven de plantilla para los CTA.",
       "sdd": true,
       "sdd_language": "es",
       "status": "pending",
@@ -116,7 +180,7 @@
         "Un administrador puede crear, listar y consultar composiciones mediante la API, así como gestionar los campos modificables definidos en la spec.",
         "Una composición admite una o varias parties ordenadas, con nombres por defecto como Party 1 y Party 2 o nombres personalizados.",
         "Al crear una composición se definen los roles de combate y el número de plazas correspondientes a cada party. Una vez creada, su distribución de roles y plazas permanece fija en el MVP.",
-        "La estructura se persiste en PostgreSQL mediante Prisma y se recupera íntegramente para poder reutilizarla al crear CTA.",
+        "La estructura se persiste y recupera íntegramente mediante el esquema Prisma de guild-domain-schema para poder reutilizarla al crear CTA.",
         "Solo los administradores pueden realizar las operaciones de gestión; los miembros autorizados pueden consultar las composiciones disponibles para organizar CTA.",
         "La spec define y prueba las validaciones de las composiciones y el tratamiento de las composiciones que ya se usan en CTA, preservando la integridad de los datos."
       ]
@@ -154,7 +218,7 @@
     {
       "name": "cta-creation",
       "title": "Creación y publicación de CTA en Discord",
-      "description": "Permitir que los miembros de Flamming Darkness organicen un CTA desde Discord a partir de una composición creada previamente por los administradores, persistiendo el evento y mostrando sus parties y plazas.",
+      "description": "Permitir que los miembros de Flamming Darkness organicen un CTA desde Discord a partir de una composición creada previamente por los administradores, persistiendo el evento en las tablas ya migradas del gremio y mostrando sus parties y plazas.",
       "sdd": true,
       "sdd_language": "es",
       "status": "pending",
@@ -170,7 +234,7 @@
     {
       "name": "cta-signups",
       "title": "Inscripciones y cambios de plaza en CTA",
-      "description": "Habilitar la inscripción interactiva desde Discord. Cada jugador elige una plaza en una party, puede cambiar su propia plaza a otra disponible y cancelar su inscripción. El mensaje público refleja la ocupación actual.",
+      "description": "Habilitar la inscripción interactiva desde Discord sobre las tablas de CTA e inscripciones ya migradas. Cada jugador elige una plaza en una party, puede cambiar su propia plaza a otra disponible y cancelar su inscripción. El mensaje público refleja la ocupación actual.",
       "sdd": true,
       "sdd_language": "es",
       "status": "pending",
