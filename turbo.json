@@ -21,7 +21,21 @@
         "$TURBO_ROOT$/apps/bot/package.json",
         "$TURBO_ROOT$/apps/bot/vitest.config.ts",
         "$TURBO_ROOT$/apps/bot/vitest.config.e2e.ts",
-        "$TURBO_ROOT$/docs/verification.md"
+        "$TURBO_ROOT$/docs/verification.md",
+        "$TURBO_ROOT$/pnpm-workspace.yaml",
+        "$TURBO_ROOT$/packages/**/package.json",
+        "$TURBO_ROOT$/packages/**/tsconfig.json",
+        "$TURBO_ROOT$/packages/**/README.md",
+        "$TURBO_ROOT$/packages/*/src/index.ts",
+        "$TURBO_ROOT$/packages/albion-sdk/src/*/index.ts",
+        "$TURBO_ROOT$/packages/database/prisma/**",
+        "$TURBO_ROOT$/tools/**/package.json",
+        "$TURBO_ROOT$/tools/**/Cargo.toml",
+        "$TURBO_ROOT$/tools/**/Cargo.lock",
+        "$TURBO_ROOT$/tools/**/src/**",
+        "$TURBO_ROOT$/tools/**/README.md",
+        "$TURBO_ROOT$/.github/workflows/.gitkeep",
+        "$TURBO_ROOT$/docs/architecture.md"
       ]
     },
     "dev": {
@@ -31,7 +45,19 @@
     "bot#dev": {
       "cache": false,
       "persistent": true,
-      "passThroughEnv": ["DATABASE_URL"]
+      "passThroughEnv": ["DATABASE_URL"],
+      "dependsOn": ["^build"]
+    },
+    "@flaming-darkness/database#build": {
+      "dependsOn": ["^build"],
+      "inputs": ["$TURBO_DEFAULT$"],
+      "outputs": ["dist/**", "src/generated/prisma/**"]
+    },
+    "@flaming-darkness/database#lint": {
+      "dependsOn": ["build"]
+    },
+    "bot#lint": {
+      "dependsOn": ["^lint", "^build"]
     }
   }
 }

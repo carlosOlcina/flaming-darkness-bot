@@ -1,0 +1,38 @@
+{
+  "private": true,
+  "scripts": {
+    "lint": "oxlint src scripts",
+    "build": "pnpm prisma:generate",
+    "typecheck": "tsc --noEmit",
+    "postinstall": "pnpm build",
+    "test": "vitest run",
+    "prisma:generate": "node scripts/generate.mjs",
+    "prisma:validate": "prisma validate",
+    "prisma:migrate:dev": "prisma migrate dev",
+    "prisma:migrate:deploy": "prisma migrate deploy",
+    "prisma:migrate:status": "prisma migrate status"
+  },
+  "type": "module",
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "oxlint": "^1.58.0",
+    "typescript": "^6.0.2",
+    "prisma": "7.10.1",
+    "vitest": "^4.1.2",
+    "@types/pg": "8.23.1"
+  },
+  "version": "0.0.0",
+  "name": "@flaming-darkness/database",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "dependencies": {
+    "@prisma/adapter-pg": "7.10.1",
+    "@prisma/client": "7.10.1",
+    "dotenv": "18.0.10",
+    "pg": "8.23.1"
+  }
+}

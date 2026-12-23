@@ -16,14 +16,21 @@
 
 ## Suites de pruebas
 
-- `pnpm test` ejecuta las pruebas unitarias de `apps/web` y `apps/bot` a través de Turborepo.
+- `pnpm test` ejecuta las pruebas unitarias de `apps/web`, `apps/bot`, `packages/database`, `packages/image-renderer` y `tools/game-data-importer` a través de Turborepo.
 - `pnpm --filter web test` ejecuta las pruebas del frontend. Las pruebas de React utilizan `jsdom` y Testing Library, y las pruebas TypeScript sin DOM utilizan el entorno Node de Vitest.
 - `pnpm --filter bot test:e2e` ejecuta la suite E2E del backend de forma independiente, mediante su propia configuración de Vitest. Mantener esta suite al día y ejecutarla junto con las pruebas unitarias en cada feature que afecte al bot o a la API.
 - `pnpm --filter bot test:integration` compila el backend y ejecuta la suite real de PostgreSQL, independiente de las suites ordinarias. Requiere `TEST_DATABASE_URL` explícita para la base local descartable `flaming_darkness_test`, según el procedimiento de `apps/bot/README.md`. Ejecutarla y registrar los resultados en cada feature que afecte a la persistencia o a las migraciones. Fallará si la URL está ausente, no es válida o PostgreSQL no está disponible.
 
-Las pruebas deben aislar los servicios externos mediante simulaciones cuando sea necesario y ejecutarse sin credenciales reales de Discord. Para verificar de nuevo las dos suites unitarias sin reutilizar la caché de Turborepo, ejecutar `pnpm test --force`.
+Las pruebas deben aislar los servicios externos mediante simulaciones cuando sea necesario y ejecutarse sin credenciales reales de Discord. Para verificar de nuevo las suites unitarias sin reutilizar la caché de Turborepo, ejecutar `pnpm test --force`.
 
-La instalación de dependencias y los scripts habituales del backend generan Prisma Client sin conexión a PostgreSQL. Si se modifica el esquema y se invoca TypeScript directamente, ejecutar previamente `pnpm --filter bot prisma:generate`. Las pruebas unitarias y E2E habituales no necesitan `DATABASE_URL` ni PostgreSQL.
+La instalación de dependencias y los scripts habituales del backend preparan el cliente Prisma de packages/database sin conexión a PostgreSQL. Turbo ordena la compilación de database y restaura sus outputs en caché. Si se modifica el esquema y se invoca TypeScript directamente, ejecutar previamente `pnpm --filter bot prisma:generate`. Las pruebas unitarias y E2E habituales no necesitan `DATABASE_URL` ni PostgreSQL.
+
+Los paquetes TypeScript y la CLI de datos estáticos verifican los tipos mediante su compilación estricta. El renderer incluye una prueba de composición real con Sharp. La CLI Rust queda fuera de las tareas generales y se verifica explícitamente cuando se dispone de Cargo:
+
+```bash
+pnpm --filter @flaming-darkness/asset-importer cargo:build
+pnpm --filter @flaming-darkness/asset-importer cargo:test
+```
 
 ## Verification Levels
 

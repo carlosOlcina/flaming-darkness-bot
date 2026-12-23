@@ -11,7 +11,7 @@
 
 ## Language, Style, and Formatting
 
-- **Primary stack and version:** TypeScript ESM, React 19 + Vite, NestJS 12, necord, discord.js 14, pnpm + Turborepo. Prisma y PostgreSQL previstos.
+- **Primary stack and version:** TypeScript ESM, React 19 + Vite, NestJS 12, necord, discord.js 14, pnpm + Turborepo. Prisma y PostgreSQL en packages/database, Sharp en packages/image-renderer y Rust para la CLI independiente tools/asset-importer.
 - **Formatting:** `pnpm format` following the repository's configured rules.
 - **Static analysis / lint:** `pnpm lint` without disabling rules unless explicitly justified.
 - **Typing and contracts:** Usar TypeScript con tipos explícitos en los límites públicos y contratos. En apps/bot, imports relativos con extensión .js por ESM. Evitar any y conservar la configuración de cada aplicación.

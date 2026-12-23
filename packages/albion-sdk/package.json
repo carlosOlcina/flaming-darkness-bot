@@ -1,0 +1,38 @@
+{
+  "private": true,
+  "scripts": {
+    "lint": "oxlint src",
+    "build": "tsc",
+    "typecheck": "tsc --noEmit"
+  },
+  "type": "module",
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "oxlint": "^1.58.0",
+    "typescript": "^6.0.2"
+  },
+  "version": "0.0.0",
+  "name": "@flaming-darkness/albion-sdk",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./game-info": {
+      "types": "./dist/game-info/index.d.ts",
+      "import": "./dist/game-info/index.js"
+    },
+    "./game-data": {
+      "types": "./dist/game-data/index.d.ts",
+      "import": "./dist/game-data/index.js"
+    },
+    "./market": {
+      "types": "./dist/market/index.d.ts",
+      "import": "./dist/market/index.js"
+    },
+    "./render": {
+      "types": "./dist/render/index.d.ts",
+      "import": "./dist/render/index.js"
+    }
+  }
+}

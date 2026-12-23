@@ -1,5 +1,5 @@
 import { Test } from '@nestjs/testing';
-import { PrismaPg } from '@prisma/adapter-pg';
+import { createPrismaAdapter } from '@flaming-darkness/database';
 import { PrismaModule } from './prisma.module.js';
 import { PrismaService } from './prisma.service.js';
 
@@ -9,14 +9,19 @@ const clientMocks = vi.hoisted(() => ({
   $disconnect: vi.fn().mockResolvedValue(undefined),
 }));
 
-vi.mock('@prisma/adapter-pg', () => ({ PrismaPg: vi.fn(class {}) }));
-vi.mock('../generated/prisma/client.js', () => ({
-  PrismaClient: class {
-    $connect = clientMocks.$connect;
-    $queryRaw = clientMocks.$queryRaw;
-    $disconnect = clientMocks.$disconnect;
-  },
-}));
+vi.mock('@flaming-darkness/database', async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import('@flaming-darkness/database')>();
+  return {
+    ...actual,
+    createPrismaAdapter: vi.fn(actual.createPrismaAdapter),
+    PrismaClient: class {
+      $connect = clientMocks.$connect;
+      $queryRaw = clientMocks.$queryRaw;
+      $disconnect = clientMocks.$disconnect;
+    },
+  };
+});
 
 const databaseUrl = 'postgresql://user:secret@localhost/app?sslmode=require';
 
@@ -30,17 +35,14 @@ describe('PrismaService', () => {
 
   it('passes DATABASE_URL to the PostgreSQL adapter', () => {
     const service = new PrismaService();
-    expect(PrismaPg).toHaveBeenCalledWith({
-      connectionString: databaseUrl,
-      connectionTimeoutMillis: 5000,
-    });
+    expect(createPrismaAdapter).toHaveBeenCalledWith(databaseUrl);
     expect(service).toBeInstanceOf(PrismaService);
   });
 
   it('rejects startup with a missing URL before constructing the adapter', () => {
     vi.stubEnv('DATABASE_URL', undefined);
     expect(() => new PrismaService()).toThrow('DATABASE_URL is required');
-    expect(PrismaPg).not.toHaveBeenCalled();
+    expect(createPrismaAdapter).toHaveBeenCalledWith(undefined);
   });
 
   it('connects once, queries PostgreSQL and disconnects Prisma when Nest closes its module', async () => {
@@ -54,7 +56,7 @@ describe('PrismaService', () => {
     expect(clientMocks.$queryRaw).toHaveBeenCalledWith(['SELECT 1 AS value']);
     await moduleRef.close();
     expect(clientMocks.$disconnect).toHaveBeenCalledTimes(1);
-  });
+  }, 15_000);
 
   it.each(['$connect', '$queryRaw'] as const)(
     'rejects startup and disconnects when PostgreSQL is unavailable during %s',

@@ -1,4 +1,4 @@
-import { requireDatabaseUrl } from '../src/prisma/database-url.js';
+import { requireDatabaseUrl } from '@flaming-darkness/database';
 
 export function requireTestDatabaseUrl(value: string | undefined): string {
   try {

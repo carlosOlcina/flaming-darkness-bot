@@ -1,7 +1,10 @@
 packages:
   - "apps/*"
   - "packages/*"
+  - "tools/*"
 allowBuilds:
   necord: false
-  '@prisma/engines': true
+  "@prisma/engines": true
   prisma: true
+
+  sharp: true
