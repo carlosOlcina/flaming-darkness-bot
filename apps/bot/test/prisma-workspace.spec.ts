@@ -124,10 +124,20 @@ describe('Prisma workspace', () => {
     }
   }, 30000);
 
-  it('configures PostgreSQL and a versionable migrations directory with no business models', () => {
+  it('configures PostgreSQL and the versioned Albion catalog models (R2, R3, R4, R8)', () => {
     expect(runPrisma(['validate'])).toContain('is valid');
     expect(schema).toMatch(/provider\s*=\s*"postgresql"/);
-    expect(schema).not.toMatch(/^model\s/m);
+    expect(schema.match(/^model \w+/gm)).toEqual([
+      'model AlbionCatalogRelease',
+      'model AlbionCategory',
+      'model AlbionCategoryTranslation',
+      'model EquipmentSlot',
+      'model AlbionItem',
+      'model AlbionItemTranslation',
+      'model AlbionSkill',
+      'model AlbionSkillTranslation',
+      'model AlbionItemSkill',
+    ]);
     expect(existsSync(join(botDirectory, 'prisma'))).toBe(false);
     expect(
       JSON.parse(readFileSync(join(databaseDirectory, 'package.json'), 'utf8')),
@@ -141,7 +151,12 @@ describe('Prisma workspace', () => {
       readFileSync(join(databaseDirectory, 'prisma.config.ts'), 'utf8'),
     ).toMatch(/path:\s*['"]\.\/prisma\/migrations['"]/);
     expect(
-      existsSync(join(databaseDirectory, 'prisma/migrations/.gitkeep')),
+      existsSync(
+        join(
+          databaseDirectory,
+          'prisma/migrations/20261223000000_albion_catalog/migration.sql',
+        ),
+      ),
     ).toBe(true);
   }, 30000);
 

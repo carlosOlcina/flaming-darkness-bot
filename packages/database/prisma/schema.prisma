@@ -8,3 +8,106 @@ generator client {
 datasource db {
   provider = "postgresql"
 }
+
+model AlbionCatalogRelease {
+  id             String        @id @default(uuid()) @db.Uuid
+  source         String
+  sourceRevision String
+  sourceFile     String
+  sha256         String        @db.Char(64)
+  recordedAt     DateTime      @default(now())
+  items          AlbionItem[]
+  skills         AlbionSkill[]
+
+  @@unique([source, sourceRevision, sourceFile])
+}
+
+model AlbionCategory {
+  code         String                      @id
+  parentCode   String?
+  sortOrder    Int?
+  parent       AlbionCategory?             @relation("CategoryTree", fields: [parentCode], references: [code], onDelete: Restrict, onUpdate: Restrict)
+  children     AlbionCategory[]            @relation("CategoryTree")
+  translations AlbionCategoryTranslation[]
+  items        AlbionItem[]
+
+  @@index([parentCode])
+}
+
+model AlbionCategoryTranslation {
+  categoryCode String
+  locale       String
+  name         String
+  category     AlbionCategory @relation(fields: [categoryCode], references: [code], onDelete: Cascade, onUpdate: Restrict)
+
+  @@id([categoryCode, locale])
+  @@index([locale, name])
+}
+
+model EquipmentSlot {
+  code  String       @id
+  items AlbionItem[]
+}
+
+model AlbionItem {
+  uniqueName        String                  @id
+  categoryCode      String?
+  slotCode          String?
+  tier              Int?
+  enchantmentLevel  Int?
+  isAvailable       Boolean                 @default(true)
+  lastSeenReleaseId String                  @db.Uuid
+  category          AlbionCategory?         @relation(fields: [categoryCode], references: [code], onDelete: Restrict, onUpdate: Restrict)
+  slot              EquipmentSlot?          @relation(fields: [slotCode], references: [code], onDelete: Restrict, onUpdate: Restrict)
+  lastSeenRelease   AlbionCatalogRelease    @relation(fields: [lastSeenReleaseId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  translations      AlbionItemTranslation[]
+  skills            AlbionItemSkill[]
+
+  @@index([categoryCode, tier, enchantmentLevel])
+  @@index([slotCode, tier, enchantmentLevel])
+  @@index([lastSeenReleaseId])
+  @@index([isAvailable])
+}
+
+model AlbionItemTranslation {
+  itemUniqueName String
+  locale         String
+  name           String
+  item           AlbionItem @relation(fields: [itemUniqueName], references: [uniqueName], onDelete: Cascade, onUpdate: Restrict)
+
+  @@id([itemUniqueName, locale])
+  @@index([locale, name])
+}
+
+model AlbionSkill {
+  uniqueName        String                   @id
+  isAvailable       Boolean                  @default(true)
+  lastSeenReleaseId String                   @db.Uuid
+  lastSeenRelease   AlbionCatalogRelease     @relation(fields: [lastSeenReleaseId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  translations      AlbionSkillTranslation[]
+  items             AlbionItemSkill[]
+
+  @@index([lastSeenReleaseId])
+}
+
+model AlbionSkillTranslation {
+  skillUniqueName String
+  locale          String
+  name            String
+  skill           AlbionSkill @relation(fields: [skillUniqueName], references: [uniqueName], onDelete: Cascade, onUpdate: Restrict)
+
+  @@id([skillUniqueName, locale])
+  @@index([locale, name])
+}
+
+model AlbionItemSkill {
+  itemUniqueName  String
+  skillUniqueName String
+  group           String
+  sortOrder       Int?
+  item            AlbionItem  @relation(fields: [itemUniqueName], references: [uniqueName], onDelete: Restrict, onUpdate: Restrict)
+  skill           AlbionSkill @relation(fields: [skillUniqueName], references: [uniqueName], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([itemUniqueName, skillUniqueName, group])
+  @@index([skillUniqueName])
+}
