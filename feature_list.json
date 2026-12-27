@@ -81,7 +81,7 @@
       "description": "Implementar packages/albion-sdk/src/game-data y tools/game-data-importer para obtener, validar, normalizar y cargar el catálogo de Albion en las tablas migradas. Preparar un proceso de importación inicial y actualizaciones por versión que se ejecute de forma independiente del backend.",
       "sdd": true,
       "sdd_language": "es",
-      "status": "pending",
+      "status": "done",
       "acceptance_criteria": [
         "La CLI TypeScript permite importar los datos estáticos desde la fuente y el formato aprobados, mediante un comando documentado que registra la versión importada.",
         "El SDK define y valida los datos de entrada; el importador normaliza los identificadores, nombres, variantes y relaciones conforme al esquema de Albion.",

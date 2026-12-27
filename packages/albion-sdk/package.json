@@ -1,15 +1,17 @@
 {
   "private": true,
   "scripts": {
-    "lint": "oxlint src",
+    "lint": "oxlint src test",
     "build": "tsc",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
   },
   "type": "module",
   "devDependencies": {
     "@types/node": "^24.0.0",
     "oxlint": "^1.58.0",
-    "typescript": "^6.0.2"
+    "typescript": "^6.0.2",
+    "vitest": "^4.1.2"
   },
   "version": "0.0.0",
   "name": "@flaming-darkness/albion-sdk",
@@ -34,5 +36,8 @@
       "types": "./dist/render/index.d.ts",
       "import": "./dist/render/index.js"
     }
+  },
+  "dependencies": {
+    "zod": "^4.0.0"
   }
 }

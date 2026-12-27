@@ -27,6 +27,10 @@
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
+    },
+    "./test-support": {
+      "import": "./dist/test-database-url.js",
+      "types": "./dist/test-database-url.d.ts"
     }
   },
   "dependencies": {

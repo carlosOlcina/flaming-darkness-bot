@@ -12,14 +12,17 @@
 | **Typecheck / compilation** | `pnpm --filter bot exec tsc --noEmit && pnpm --filter web exec tsc -b` | Mandatory, active |
 | **Tests** | `pnpm test && pnpm --filter bot test:e2e` | Mandatory, active |
 | **PostgreSQL integration** | `pnpm --filter bot test:integration` | Obligatoria para features de persistencia |
+| **Importador PostgreSQL** | `pnpm --filter @flaming-darkness/game-data-importer test:integration` | Obligatoria para features de importación del catálogo |
 | **Build** | `pnpm build` | Mandatory when applicable or before release |
 
 ## Suites de pruebas
 
-- `pnpm test` ejecuta las pruebas unitarias de `apps/web`, `apps/bot`, `packages/database`, `packages/image-renderer` y `tools/game-data-importer` a través de Turborepo.
+- `pnpm test` ejecuta las pruebas unitarias de `apps/web`, `apps/bot`, `packages/database`, `packages/albion-sdk`, `packages/image-renderer` y `tools/game-data-importer` a través de Turborepo.
 - `pnpm --filter web test` ejecuta las pruebas del frontend. Las pruebas de React utilizan `jsdom` y Testing Library, y las pruebas TypeScript sin DOM utilizan el entorno Node de Vitest.
 - `pnpm --filter bot test:e2e` ejecuta la suite E2E del backend de forma independiente, mediante su propia configuración de Vitest. Mantener esta suite al día y ejecutarla junto con las pruebas unitarias en cada feature que afecte al bot o a la API.
 - `pnpm --filter bot test:integration` compila el backend y ejecuta la suite real de PostgreSQL, independiente de las suites ordinarias. Requiere `TEST_DATABASE_URL` explícita para la base local descartable `flaming_darkness_test`, según el procedimiento de `apps/bot/README.md`. Ejecutarla y registrar los resultados en cada feature que afecte a la persistencia o a las migraciones. Fallará si la URL está ausente, no es válida o PostgreSQL no está disponible.
+
+La suite `pnpm --filter @flaming-darkness/game-data-importer test:integration` se ejecuta tras el build, con la misma TEST_DATABASE_URL local explícita, y utiliza datos sintéticos, migraciones reales y esquemas de prueba aislados. Ejecuta esta suite y la del bot secuencialmente en features del importador.
 
 Las pruebas deben aislar los servicios externos mediante simulaciones cuando sea necesario y ejecutarse sin credenciales reales de Discord. Para verificar de nuevo las suites unitarias sin reutilizar la caché de Turborepo, ejecutar `pnpm test --force`.
 
