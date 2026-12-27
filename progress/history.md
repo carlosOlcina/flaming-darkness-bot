@@ -59,3 +59,11 @@
 - Verificación independiente `APPROVED`, con trazabilidad de R1–R9 y T1–T6 completadas. Informes en `progress/impl_albion-game-data-schema.md` y `progress/review_albion-game-data-schema.md`.
 - El usuario aceptó explícitamente la implementación. Verificación de cierre repetida y en verde: lint 8/8 sin errores ni avisos, tipos de ambos proyectos correctos, 60 pruebas unitarias, 1 prueba E2E, build 7/7 y 9 pruebas PostgreSQL reales. Se detuvo y retiró el contenedor descartable dedicado.
 - Estado final `done`. Cierre Git y PR delegados a `commiter`.
+
+## 2026-12-26 - Importación y actualización de datos estáticos de Albion (`albion-game-data-import`)
+
+- Especificación SDD aprobada en español, con dos revisiones de alcance posteriormente aprobadas: habilidades vinculadas explícitamente a equipables, selección exclusiva de objetos y variantes con ranura efectiva y traducciones exactas EN-US/ES-ES. R1–R22 y T1–T9 completados.
+- Incorporados el SDK de datos estáticos y la CLI TypeScript independiente con descarga fijada por SHA Git, verificación de huellas, Zod, normalización, procedencia por archivo, actualizaciones atómicas, idempotencia, bloqueo consultivo, retirada/reactivación por pérdida de ranura o último vínculo válido y conservación de referencias.
+- Verificada la carga real de la revisión fijada en un esquema PostgreSQL aleatorio descartable: 8.155 objetos equipables, 1.023 habilidades vinculadas, 1.105 categorías, diez ranuras, 19.654 traducciones EN-US/ES-ES y 7.060 asociaciones. Reintento unchanged con recuentos y procedencia idénticos; esquema eliminado. No se almacenaron volcados ni se cargó una base persistente.
+- Revisión independiente final APPROVED: lint sin errores ni avisos, tipos de ambas aplicaciones, 76 pruebas unitarias sin caché, 1 E2E, build de siete tareas, integración PostgreSQL bot 9/9 e importador 10/10. Contenedor descartable detenido. Informes en progress/impl_albion-game-data-import.md y progress/review_albion-game-data-import.md.
+- El usuario aceptó explícitamente la implementación final y autorizó su cierre mediante commits atómicos y PR contra main. Estado done. Cierre Git y PR delegados a commiter.
