@@ -62,13 +62,13 @@
     {
       "name": "albion-game-data-schema",
       "title": "Modelo de datos estáticos de Albion y migraciones PostgreSQL",
-      "description": "Definir las tablas del catálogo de Albion que necesitarán las funcionalidades del gremio, a partir de una fuente de datos estáticos identificada y versionable. Crear los modelos Prisma y las migraciones en packages/database antes de implementar los importadores o servicios que los consumirán.",
+      "description": "Definir las tablas versionadas del catálogo de Albion a partir de una fuente de datos estáticos identificada. Representar objetos, equipamiento, relaciones y nombres en varios idiomas; crear modelos Prisma y migraciones en packages/database antes de implementar los importadores o servicios que los consumirán.",
       "sdd": true,
       "sdd_language": "es",
-      "status": "pending",
+      "status": "done",
       "acceptance_criteria": [
         "La spec identifica las fuentes, versiones, formatos, identificadores y datos disponibles necesarios para el catálogo, con el alcance del gremio y las relaciones que realmente existen en los datos de Albion.",
-        "Los modelos representan los objetos y equipamiento, sus categorías, ranuras, niveles, encantamientos y habilidades asociadas cuando proceda, con identificadores de Albion estables y los nombres localizados requeridos.",
+        "Los modelos representan objetos y equipamiento, categorías, ranuras, niveles, encantamientos y habilidades asociadas cuando proceda, con identificadores de Albion estables y nombres asociados a códigos de idioma.",
         "Las relaciones, restricciones, claves únicas e índices preservan la integridad del catálogo y permiten relacionarlo con futuras composiciones y builds.",
         "Se versionan las migraciones Prisma en packages/database y se comprueba su aplicación reproducible sobre una base PostgreSQL vacía.",
         "La estrategia de actualización conserva las referencias de los datos del gremio al cambiar la versión del catálogo. Los precios de mercado quedan fuera del alcance.",

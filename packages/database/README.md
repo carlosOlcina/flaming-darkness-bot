@@ -11,3 +11,31 @@ La configuración CLI toma DATABASE_URL del entorno del proceso o de apps/bot/.e
 - `pnpm --filter @flaming-darkness/database prisma:migrate:status`
 
 El bot conserva sus comandos equivalentes. La verificación con una base local descartable se documenta en apps/bot/README.md.
+
+## Catálogo de Albion
+
+La migración `20261223000000_albion_catalog` crea nueve modelos:
+
+| Modelo | Función |
+|---|---|
+| `AlbionCatalogRelease` | Procedencia de cada archivo de una revisión: origen, revisión, ruta y SHA-256. |
+| `AlbionCategory` | Categorías con código de ruta completa, padre opcional y orden. |
+| `EquipmentSlot` | Ranuras con código de Albion. |
+| `AlbionItem` | Objeto o variante, identificado por `uniqueName`, categoría y ranura opcionales, tier, encantamiento y disponibilidad. |
+| `AlbionCategoryTranslation`, `AlbionItemTranslation`, `AlbionSkillTranslation` | Nombres localizados, con una fila única por entidad y código de idioma. |
+| `AlbionSkill` | Habilidad identificada por su `uniqueName`, disponibilidad y revisión observada. |
+| `AlbionItemSkill` | Relación entre objeto y habilidad con grupo de selección y orden opcional. |
+
+Se usan los identificadores completos de Albion, incluyendo variantes de encantamiento. La categoría se identifica mediante la ruta porque hay códigos repetidos bajo distintos padres. Los índices admiten consultas por categoría, ranura, tier, encantamiento e idioma y nombre. Los vínculos con categorías, ranuras y revisiones son restrictivos. La migración SQL también valida la huella SHA-256, evita categorías que son su propio padre y rechaza valores negativos de nivel o encantamiento (tier cero también se rechaza).
+
+El [diseño del catálogo](../../specs/albion-game-data-schema/design.md) documenta la revisión de origen `d277a5cf8a76535f1dccadbf35b36350ae2665aa` y las huellas SHA-256 de los cuatro archivos examinados, además del mapeo de campos. La procedencia se registra por archivo. `lastSeenReleaseId` señala para los objetos el archivo de identificación formateado y para las habilidades la definición de habilidades. Las demás entradas de procedencia comparten la misma fuente y revisión. En una actualización, se mantienen los IDs existentes y los elementos ausentes conservan su última revisión observada y se marcan con `isAvailable = false`. La lógica de carga pertenece a la siguiente feature.
+
+Para aplicar la migración versionada desde una base vacía, configura `DATABASE_URL` con un PostgreSQL de desarrollo y ejecuta:
+
+```bash
+pnpm --filter @flaming-darkness/database prisma:migrate:deploy
+pnpm --filter @flaming-darkness/database prisma:migrate:status
+pnpm --filter @flaming-darkness/database prisma:generate
+```
+
+La suite de integración del bot aplica las migraciones a un esquema PostgreSQL inicialmente vacío, comprueba los datos y las restricciones y elimina su esquema de prueba al terminar. Consulta la sección de integración del [README del bot](../../apps/bot/README.md).

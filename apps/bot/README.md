@@ -51,7 +51,7 @@ pnpm --filter bot prisma:migrate:dev --name nombre_de_migracion
 pnpm --filter bot prisma:generate
 ```
 
-`migrate dev` precisa permisos para crear una base de datos sombra, o una base sombra separada configurada en Prisma Config. El esquema actual carece de modelos, por lo que inicialmente no hay migraciones de dominio que generar.
+`migrate dev` precisa permisos para crear una base de datos sombra, o una base sombra separada configurada en Prisma Config. El catálogo de Albion tiene su migración de dominio versionada en packages/database.
 
 En un PostgreSQL gestionado, utiliza su conexión directa con permisos de migración, configura `DATABASE_URL` y aplica las migraciones versionadas antes de iniciar la aplicación, manteniendo la CLI disponible durante esta fase.
 
@@ -111,7 +111,7 @@ En shell:
 TEST_DATABASE_URL='postgresql://prisma_test:prisma_test@127.0.0.1:55432/flaming_darkness_test' pnpm --filter bot test:integration
 ```
 
-La suite comprueba la conexión del backend compilado y el ciclo de una migración temporal en un esquema exclusivo que elimina al finalizar. Rechaza destinos externos, otras bases y parámetros de conexión adicionales, y exige `TEST_DATABASE_URL` en el entorno del proceso. Finaliza el servidor dedicado con `docker stop flaming-darkness-prisma-test`.
+La suite comprueba la conexión del backend compilado, el ciclo de una migración temporal y la aplicación de la migración versionada del catálogo de Albion desde un esquema vacío. Comprueba sus relaciones, nombres en varios idiomas, restricciones y retirada de objetos. Utiliza esquemas exclusivos que elimina al finalizar. Rechaza destinos externos, otras bases y parámetros de conexión adicionales, y exige `TEST_DATABASE_URL` en el entorno del proceso. Finaliza el servidor dedicado con `docker stop flaming-darkness-prisma-test`.
 
 ## Deployment
 

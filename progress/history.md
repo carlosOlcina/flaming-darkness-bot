@@ -50,3 +50,12 @@
 - Segunda revisión independiente `APPROVED`, con R1–R20, T1–T7 y checkpoints C1–C6 conformes. Informes en `progress/impl_monorepo-structure.md` y `progress/review_monorepo-structure.md`.
 - El usuario aceptó explícitamente la implementación y autorizó su cierre mediante PR. Estado de la feature `done`. Cierre Git y PR delegados a `commiter`.
 - Verificación general de cierre repetida por `leader` con exit 0 para lint, tipos, 60 pruebas unitarias, 1 E2E y siete builds. La integración PostgreSQL y las pruebas Rust ya habían sido verificadas tras los últimos cambios de implementación.
+
+## 2026-12-23 - Modelo de datos estáticos de Albion y migraciones PostgreSQL (`albion-game-data-schema`)
+
+- Spec SDD aprobada en español, con los nueve requisitos R1–R9 y seis tareas T1–T6 implementados y verificados.
+- Identificada y documentada la revisión `d277a5cf8a76535f1dccadbf35b36350ae2665aa` de `ao-data/ao-bin-dumps`, con huellas SHA-256 de los cuatro archivos examinados, mapeo de identificadores, variantes, categorías, equipamiento, nombres y habilidades. Se eliminaron los dumps temporales utilizados para la inspección.
+- Añadidos nueve modelos Prisma, identificadores estables de Albion, traducciones por idioma, asociaciones de habilidades, índices, procedencia por archivo y disponibilidad que permite preservar IDs retirados. Migración PostgreSQL inicial versionada y reproducible sobre una base vacía.
+- Verificación independiente `APPROVED`, con trazabilidad de R1–R9 y T1–T6 completadas. Informes en `progress/impl_albion-game-data-schema.md` y `progress/review_albion-game-data-schema.md`.
+- El usuario aceptó explícitamente la implementación. Verificación de cierre repetida y en verde: lint 8/8 sin errores ni avisos, tipos de ambos proyectos correctos, 60 pruebas unitarias, 1 prueba E2E, build 7/7 y 9 pruebas PostgreSQL reales. Se detuvo y retiró el contenedor descartable dedicado.
+- Estado final `done`. Cierre Git y PR delegados a `commiter`.
