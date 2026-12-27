@@ -58,6 +58,9 @@
     },
     "bot#lint": {
       "dependsOn": ["^lint", "^build"]
+    },
+    "@flaming-darkness/game-data-importer#lint": {
+      "dependsOn": ["^lint", "^build"]
     }
   }
 }

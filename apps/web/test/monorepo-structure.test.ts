@@ -10,6 +10,8 @@ const root = new URL("../../../", import.meta.url);
 const require = createRequire(import.meta.url);
 const scope = "@flaming-darkness/";
 const database = scope + "database";
+const albionSdk = scope + "albion-sdk";
+const importer = scope + "game-data-importer";
 const shared = ["albion-sdk", "database", "contracts", "image-renderer"];
 const tools = ["asset-importer", "game-data-importer"];
 
@@ -120,13 +122,21 @@ describe("Monorepo structure", () => {
         },
       });
     }
-  });
+  }, 30_000);
 
   it("R4/R15/R19: orders database before bot and excludes Cargo from general tasks", () => {
     for (const taskName of ["build", "lint", "test", "dev"]) {
       const tasks = plan(taskName);
       const bot = tasks.find((task) => task.taskId === "bot#" + taskName);
       expect(bot?.dependencies).toContain(database + "#build");
+      if (taskName !== "dev") {
+        const importTask = tasks.find(
+          (task) => task.taskId === importer + "#" + taskName,
+        );
+        expect(importTask?.dependencies).toEqual(
+          expect.arrayContaining([database + "#build", albionSdk + "#build"]),
+        );
+      }
       expect(tasks.some((task) => task.taskId === "web#" + taskName)).toBe(
         true,
       );

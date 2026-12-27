@@ -28,7 +28,7 @@ La migración `20261223000000_albion_catalog` crea nueve modelos:
 
 Se usan los identificadores completos de Albion, incluyendo variantes de encantamiento. La categoría se identifica mediante la ruta porque hay códigos repetidos bajo distintos padres. Los índices admiten consultas por categoría, ranura, tier, encantamiento e idioma y nombre. Los vínculos con categorías, ranuras y revisiones son restrictivos. La migración SQL también valida la huella SHA-256, evita categorías que son su propio padre y rechaza valores negativos de nivel o encantamiento (tier cero también se rechaza).
 
-El [diseño del catálogo](../../specs/albion-game-data-schema/design.md) documenta la revisión de origen `d277a5cf8a76535f1dccadbf35b36350ae2665aa` y las huellas SHA-256 de los cuatro archivos examinados, además del mapeo de campos. La procedencia se registra por archivo. `lastSeenReleaseId` señala para los objetos el archivo de identificación formateado y para las habilidades la definición de habilidades. Las demás entradas de procedencia comparten la misma fuente y revisión. En una actualización, se mantienen los IDs existentes y los elementos ausentes conservan su última revisión observada y se marcan con `isAvailable = false`. La lógica de carga pertenece a la siguiente feature.
+El [diseño del catálogo](../../specs/albion-game-data-schema/design.md) documenta la revisión de origen `d277a5cf8a76535f1dccadbf35b36350ae2665aa` y las huellas SHA-256 de los cuatro archivos examinados, además del mapeo de campos. La procedencia se registra por archivo. `lastSeenReleaseId` señala para los objetos el archivo de identificación formateado y para las habilidades la definición de habilidades. Las demás entradas de procedencia comparten la misma fuente y revisión. En una actualización, se mantienen los IDs existentes y los elementos ausentes conservan su última revisión observada y se marcan con `isAvailable = false`. La lógica de carga se ejecuta con el [importador independiente](../../tools/game-data-importer/README.md).
 
 Para aplicar la migración versionada desde una base vacía, configura `DATABASE_URL` con un PostgreSQL de desarrollo y ejecuta:
 
@@ -39,3 +39,7 @@ pnpm --filter @flaming-darkness/database prisma:generate
 ```
 
 La suite de integración del bot aplica las migraciones a un esquema PostgreSQL inicialmente vacío, comprueba los datos y las restricciones y elimina su esquema de prueba al terminar. Consulta la sección de integración del [README del bot](../../apps/bot/README.md).
+
+La suite PostgreSQL del importador usa la misma validación de TEST_DATABASE_URL, migraciones y esquemas descartables. Consulta su README para ejecutar la carga inicial, actualizar y probar la persistencia.
+
+El importador limita las habilidades vigentes a las vinculadas explícitamente a objetos equipables con ranura de origen. Al perder el último vínculo válido, una habilidad previamente importada conserva su identidad y procedencia y queda indisponible. Se importan objetos del catálogo formateado con ranura efectiva y traducciones EN-US/ES-ES de las entidades seleccionadas. La pérdida de ranura retira un objeto conservando su identidad.
