@@ -4,7 +4,7 @@ CLI TypeScript para importar explícitamente los datos estáticos de Albion en P
 
 ## Configuración e importación inicial
 
-Define `DATABASE_URL` en el entorno de la herramienta como una URL PostgreSQL válida; configura el esquema mediante el parámetro `schema` cuando proceda. No se carga el entorno del bot y la herramienta no aplica migraciones automáticamente.
+Define `DATABASE_URL` en el entorno de la herramienta como una URL PostgreSQL válida; configura el esquema mediante el parámetro `schema` cuando proceda. Para desarrollar localmente, inicia `docker compose up -d --wait` desde la raíz; la URL predeterminada es `postgresql://flaming_darkness_dev:flaming_darkness_dev@127.0.0.1:5432/flaming_darkness_dev`, según el [README raíz](../../README.md). No se carga el entorno del bot y la herramienta no aplica migraciones automáticamente.
 
 Desde la raíz:
 
@@ -61,4 +61,4 @@ pnpm --filter @flaming-darkness/game-data-importer test
 pnpm --filter @flaming-darkness/game-data-importer test:integration
 ```
 
-La suite de integración utiliza la base PostgreSQL local descartable documentada en el [README del bot](../../apps/bot/README.md) y exige `TEST_DATABASE_URL` explícita. Ejecuta primero `pnpm build`. Los casos crean esquemas aleatorios exclusivos, aplican las migraciones existentes y eliminan sus esquemas al finalizar. Los datos de prueba son sintéticos.
+La suite de integración utiliza la base PostgreSQL local descartable documentada en el [README raíz](../../README.md) y exige `TEST_DATABASE_URL` explícita. Desde la raíz, inicia `docker compose --profile test up -d --wait postgres-test` y comprueba su disponibilidad con `docker compose exec -T postgres-test pg_isready -h postgres-test -U prisma_test -d flaming_darkness_test`. Ejecuta primero `pnpm build` y utiliza la URL `postgresql://prisma_test:prisma_test@127.0.0.1:55432/flaming_darkness_test` en el entorno del proceso. En el README raíz se documentan los comandos para PowerShell y shell, así como la ejecución secuencial de ambas suites. Los casos crean esquemas aleatorios exclusivos, aplican las migraciones existentes y eliminan sus esquemas al finalizar. Los datos de prueba son sintéticos. Finaliza la instancia temporal con `docker compose stop postgres-test` y `docker compose rm -f postgres-test`.

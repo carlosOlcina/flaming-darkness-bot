@@ -33,7 +33,7 @@ $ pnpm install
 
 ## Persistencia PostgreSQL
 
-Desde la raíz del monorepo, copia `apps/bot/.env.example` a `apps/bot/.env` y configura `DATABASE_URL`. En Windows PowerShell, usa `Copy-Item apps/bot/.env.example apps/bot/.env`; en shell, `cp apps/bot/.env.example apps/bot/.env`. La conexión local tiene la forma `postgresql://USUARIO:CONTRASEÑA@localhost:5432/BASE`. Los valores del entorno del proceso prevalecen sobre `.env`. En despliegues, suministra la URL privada mediante el gestor de configuración, incluyendo las opciones SSL que requiera PostgreSQL.
+Desde la raíz del monorepo, inicia la infraestructura de desarrollo con `docker compose up -d --wait` según el [README raíz](../../README.md), copia `apps/bot/.env.example` a `apps/bot/.env` y configura `DATABASE_URL`. En Windows PowerShell, usa `Copy-Item apps/bot/.env.example apps/bot/.env`; en shell, `cp apps/bot/.env.example apps/bot/.env`. La conexión local predeterminada es `postgresql://flaming_darkness_dev:flaming_darkness_dev@127.0.0.1:5432/flaming_darkness_dev`; si modificas las credenciales locales de Compose, adapta esta URL. Los valores del entorno del proceso prevalecen sobre `.env`. En despliegues, suministra la URL privada mediante el gestor de configuración, incluyendo las opciones SSL que requiera PostgreSQL.
 
 Al ejecutar `pnpm dev` desde la raíz, Turborepo entrega `DATABASE_URL` del entorno al backend de desarrollo de forma exclusiva.
 
@@ -90,11 +90,11 @@ $ pnpm run test:cov
 
 ### Integración real con PostgreSQL
 
-Las suites unitarias y E2E habituales usan dobles de prueba y funcionan sin PostgreSQL. La suite independiente requiere una base local descartable dedicada, en un puerto separado. Por ejemplo, desde la raíz, inicia PostgreSQL 17 mediante Docker con credenciales exclusivamente ficticias:
+Las suites unitarias y E2E habituales usan dobles de prueba y funcionan sin PostgreSQL. La suite independiente requiere una base local descartable dedicada, en un puerto separado. Desde la raíz, inicia PostgreSQL 17 con el perfil optativo de Compose:
 
 ```bash
-docker run --rm --name flaming-darkness-prisma-test -e POSTGRES_USER=prisma_test -e POSTGRES_PASSWORD=prisma_test -e POSTGRES_DB=flaming_darkness_test -p 127.0.0.1:55432:5432 -d postgres:17-alpine
-docker exec flaming-darkness-prisma-test pg_isready -U prisma_test -d flaming_darkness_test
+docker compose --profile test up -d --wait postgres-test
+docker compose exec -T postgres-test pg_isready -h postgres-test -U prisma_test -d flaming_darkness_test
 ```
 
 Tras comprobar que el servidor acepta conexiones, asigna la URL explícitamente. En PowerShell (Windows):
@@ -111,7 +111,7 @@ En shell:
 TEST_DATABASE_URL='postgresql://prisma_test:prisma_test@127.0.0.1:55432/flaming_darkness_test' pnpm --filter bot test:integration
 ```
 
-La suite comprueba la conexión del backend compilado, el ciclo de una migración temporal y la aplicación de la migración versionada del catálogo de Albion desde un esquema vacío. Comprueba sus relaciones, nombres en varios idiomas, restricciones y retirada de objetos. Utiliza esquemas exclusivos que elimina al finalizar. Rechaza destinos externos, otras bases y parámetros de conexión adicionales, y exige `TEST_DATABASE_URL` en el entorno del proceso. Finaliza el servidor dedicado con `docker stop flaming-darkness-prisma-test`.
+La suite comprueba la conexión del backend compilado, el ciclo de una migración temporal y la aplicación de la migración versionada del catálogo de Albion desde un esquema vacío. Comprueba sus relaciones, nombres en varios idiomas, restricciones y retirada de objetos. Utiliza esquemas exclusivos que elimina al finalizar. Rechaza destinos externos, otras bases y parámetros de conexión adicionales, y exige `TEST_DATABASE_URL` en el entorno del proceso. Si ejecutas también la integración del importador, hazlo de forma secuencial. Finaliza el servidor dedicado con `docker compose stop postgres-test` y `docker compose rm -f postgres-test`, sin tocar los datos de desarrollo.
 
 ## Deployment
 

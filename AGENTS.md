@@ -136,6 +136,19 @@ Run from the monorepo root.
 - `pnpm test` runs the currently configured unit tests (Vitest in `apps/bot`).
 - `pnpm --filter bot test:e2e` runs the Discord bot/backend E2E test suite.
 
+## Infraestructura local de desarrollo
+
+El `compose.yaml` raíz ofrece PostgreSQL 17 y RustFS compatible con S3 para procesos que se ejecutan en el host. Consulta [README.md](README.md) para configuraciones locales, URLs, credenciales ficticias y comandos de disponibilidad. No se necesitan credenciales reales ni servicios cloud.
+
+- `docker compose up -d --wait` inicia los servicios persistentes de desarrollo y espera sus comprobaciones de salud.
+- `docker compose --profile test up -d --wait postgres-test` inicia PostgreSQL descartable para integración en `127.0.0.1:55432` y espera a que acepte conexiones.
+- `docker compose run --rm s3-client mkdir assets:flaming-darkness-assets-dev` crea un bucket local mediante rclone efímero, sin configuración personal del host.
+- `pnpm dev:infra:check` comprueba la configuración sin daemon. `pnpm dev:infra:smoke` comprueba realmente los tres servicios iniciados, incluyendo un ciclo de escritura/lectura/eliminación aislado en S3.
+- Utiliza la URL de pruebas explícita y ejecuta secuencialmente las dos suites de integración según el README raíz. `docker compose stop postgres-test` y `docker compose rm -f postgres-test` finalizan solo la instancia de pruebas.
+- `docker compose --profile test --profile tools down` detiene todo sin eliminar los volúmenes persistentes. Añadir `--volumes` elimina deliberadamente los datos de desarrollo; nunca usarlo en las verificaciones ni en una parada normal.
+
+Los comandos ordinarios de lint, tipos, pruebas unitarias, E2E y build no necesitan Docker.
+
 ## Basic technical conventions
 
 - `apps/bot` uses **NestJS 12 in ESM mode** (`"type": "module"`). Relative imports must end in `.js` and tests use **Vitest**.
