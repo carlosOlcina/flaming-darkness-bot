@@ -1,0 +1,30 @@
+# Tareas — Entorno de desarrollo local con Docker Compose
+
+- [x] T1 Crear `compose.yaml` y `.env.example` con los servicios, las imágenes versionadas, los perfiles, las credenciales ficticias, las publicaciones loopback, los volúmenes de desarrollo y el almacenamiento temporal de pruebas. (Covers: R1, R2, R3, R4, R5, R6, R7, R8, R9)
+- [x] T2 Configurar el cliente rclone efímero, el remoto `assets` con proveedor genérico, su endpoint interno y sus credenciales locales mediante variables de entorno, sin ficheros de configuración auxiliares ni acceso a credenciales personales del host. (Covers: R2, R7, R10)
+- [x] T3 Implementar la comprobación automática de contrato de Compose con `node:test`, el comando `dev:infra:check` y los casos sin daemon, sin modificar los scripts ordinarios existentes. (Covers: R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R13, R14, R15)
+- [x] T4 Implementar las comprobaciones reales explícitas de disponibilidad y acceso autenticado a PostgreSQL, API y consola S3 y ciclo de objeto aislado, con limpieza de recursos de prueba y salida de error verificable; añadir `dev:infra:smoke`. (Covers: R1, R8, R9, R10, R11, R12, R14)
+- [x] T5 Actualizar la documentación indicada en el diseño, incluidos el entorno local, los comandos Compose, configuración de URLs, perfiles, creación del bucket, ejecución secuencial de integraciones y preservación o eliminación deliberada de volúmenes. (Covers: R5, R7, R8, R9, R10, R11, R12, R13, R14, R15)
+- [x] T6 Ejecutar la comprobación de configuración, la verificación real, las dos suites de PostgreSQL con `TEST_DATABASE_URL` y las verificaciones ordinarias obligatorias de `docs/verification.md`; registrar resultados y trazabilidad, sin declarar verde una prueba no ejecutada. (Covers: R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, R13, R14, R15)
+
+## Matriz de pruebas automatizadas previstas
+
+Cada caso incluirá sus identificadores de requisito en el nombre o anotación. Las suites explícitas viven en `tools/dev` y se ejecutan fuera de `pnpm test`.
+
+| Requisito | Suite prevista | Casos y aserciones |
+| --- | --- | --- |
+| R1 | `compose-config.test.mjs`, `compose-smoke.test.mjs` | `default services are postgres and rustfs`: comprueba los servicios activos sin perfiles y sus imágenes; `local development services respond`: consulta PostgreSQL y comprueba la respuesta HTTP local. |
+| R2 | `compose-config.test.mjs` | `all images use the approved pinned tags`: compara las cuatro imágenes con las versiones exactas del diseño; rechaza referencias sin etiqueta o `latest`. |
+| R3 | `compose-config.test.mjs` | `publishes exclusively to IPv4 loopback`: compara todas las publicaciones normalizadas, las direcciones `127.0.0.1` y los puertos esperados; el cliente no publica puertos. |
+| R4 | `compose-config.test.mjs` | `development services use separate named volumes`: comprueba tipos, nombres y rutas de montaje y que no exista almacenamiento compartido. |
+| R5 | `compose-config.test.mjs`, suite PostgreSQL existente | `test postgres is opt-in and uses the existing test URL contract`: comprueba perfil, imagen, puerto, usuario, contraseña y base; las suites del bot e importador verifican su conexión con la URL dedicada. |
+| R6 | `compose-config.test.mjs` | `test postgres stores data in tmpfs`: comprueba el montaje temporal y ausencia de montaje de volumen nombrado en el servicio de pruebas. |
+| R7 | `compose-config.test.mjs` | `local credentials are illustrative and configurable`: comprueba los valores ficticios de `.env.example`, la correspondencia con los entornos de servicio, la precedencia de ejemplos de variables personalizadas y la exclusión de `.env` de Git. |
+| R8 | `compose-config.test.mjs`, `compose-smoke.test.mjs` | `S3 API publishes loopback port 9000`, `S3 health responds`: compara publicación, dirección de escucha y respuesta HTTP exitosa. |
+| R9 | `compose-config.test.mjs`, `compose-smoke.test.mjs` | `the console is enabled on loopback port 9001`, `console responds locally`: comprueba configuración habilitada, publicación y respuesta HTTP exitosa tras redirección local si procede. |
+| R10 | `compose-config.test.mjs`, `compose-smoke.test.mjs` | `client is opt-in with local endpoint and credentials only`: comprueba perfil, las ocho variables del remoto `assets` declaradas en el diseño, proveedor `Other`, `ENV_AUTH=false`, ausencia de montajes de configuración personal y ausencia de credenciales heredadas; `client performs authenticated operations against rustfs`: usa rclone en el contenedor efímero explícito, sin cliente instalado en el host. |
+| R11 | `compose-smoke.test.mjs` | `round trips an isolated S3 object and removes it`: crea bucket aleatorio con `mkdir`, sube y descarga con `copyto`, compara contenido exacto, elimina con `deletefile`, comprueba ausencia de su clave con `lsf`, elimina el bucket vacío con `rmdir` y limpia solo recursos propios. |
+| R12 | `compose-smoke.test.mjs` | `both postgres instances accept their configured credentials` y `postgres rejects invalid credentials`: comprueba los nombres de bases/usuarios obtenidos mediante SQL autenticado por TCP y el rechazo observable de una contraseña incorrecta. |
+| R13 | `compose-config.test.mjs` | `compose config is valid for default and optional profiles`: invoca solo `docker compose config` y verifica código 0, JSON válido y servicios presentes; ejecutar la suite con daemon no disponible como prueba de independencia. |
+| R14 | `compose-config.test.mjs`, suites obligatorias existentes | `infrastructure checks are opt-in scripts`: comprueba los scripts raíz explícitos y que no se encadenen a comandos ordinarios; ejecutar todos los comandos ordinarios de verificación sin necesitar servicios ni credenciales reales. |
+| R15 | `compose-config.test.mjs` | `documentation contains the reproducible local workflow`: comprueba presencia y coherencia de los comandos y URLs especificados en `AGENTS.md`, README y guía de verificación, incluidos perfil `test`, pruebas de integración, cliente para crear bucket, parada normal sin `--volumes`, advertencia explícita sobre limpieza destructiva y pasos de comprobación. |

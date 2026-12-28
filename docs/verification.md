@@ -14,6 +14,8 @@
 | **PostgreSQL integration** | `pnpm --filter bot test:integration` | Obligatoria para features de persistencia |
 | **Importador PostgreSQL** | `pnpm --filter @flaming-darkness/game-data-importer test:integration` | Obligatoria para features de importación del catálogo |
 | **Build** | `pnpm build` | Mandatory when applicable or before release |
+| **Configuración Compose** | `pnpm dev:infra:check` | Obligatoria para features de infraestructura Compose; sin daemon |
+| **Infraestructura real** | `pnpm dev:infra:smoke` | Obligatoria para features de infraestructura Compose; requiere servicios iniciados |
 
 ## Suites de pruebas
 
@@ -23,6 +25,14 @@
 - `pnpm --filter bot test:integration` compila el backend y ejecuta la suite real de PostgreSQL, independiente de las suites ordinarias. Requiere `TEST_DATABASE_URL` explícita para la base local descartable `flaming_darkness_test`, según el procedimiento de `apps/bot/README.md`. Ejecutarla y registrar los resultados en cada feature que afecte a la persistencia o a las migraciones. Fallará si la URL está ausente, no es válida o PostgreSQL no está disponible.
 
 La suite `pnpm --filter @flaming-darkness/game-data-importer test:integration` se ejecuta tras el build, con la misma TEST_DATABASE_URL local explícita, y utiliza datos sintéticos, migraciones reales y esquemas de prueba aislados. Ejecuta esta suite y la del bot secuencialmente en features del importador.
+
+### Infraestructura local con Docker Compose
+
+`pnpm dev:infra:check` utiliza `docker compose config --format json`, sin contactar al daemon ni iniciar servicios. `pnpm dev:infra:smoke` requiere los servicios de desarrollo y de pruebas en ejecución y realiza consultas autenticadas a ambas instancias PostgreSQL, comprueba los endpoints locales de RustFS y verifica la escritura, lectura y eliminación de un objeto de prueba aislado mediante rclone. Las suites son explícitas, no forman parte de las tareas ordinarias de Turbo.
+
+Para preparar la verificación real, ejecuta desde la raíz `docker compose up -d --wait` y `docker compose --profile test up -d --wait postgres-test`, y comprueba su disponibilidad según [README.md](../README.md). El smoke test espera de forma acotada a PostgreSQL y comprueba las credenciales por TCP a través de los nombres de servicio de Compose, no usando loopback del contenedor. La consola requiere una respuesta HTML exitosa en `http://127.0.0.1:9001/rustfs/console/auth/login/`; su endpoint de salud no sustituye al documento web. En las features de infraestructura Compose, ejecuta después de las comprobaciones específicas y del build las dos suites de integración de PostgreSQL secuencialmente con `TEST_DATABASE_URL=postgresql://prisma_test:prisma_test@127.0.0.1:55432/flaming_darkness_test`, según los ejemplos de PowerShell y shell del README raíz. No uses credenciales de producción. No sustituyas estas pruebas por una comprobación de sintaxis; si falta acceso al daemon o los servicios no funcionan, documenta el bloqueo.
+
+Para finalizar las comprobaciones, utiliza `docker compose stop postgres-test` y `docker compose rm -f postgres-test`. Para detener toda la infraestructura, `docker compose --profile test --profile tools down` conserva los volúmenes de desarrollo; añadir `--volumes` elimina deliberadamente esos datos y no debe formar parte de las verificaciones.
 
 Las pruebas deben aislar los servicios externos mediante simulaciones cuando sea necesario y ejecutarse sin credenciales reales de Discord. Para verificar de nuevo las suites unitarias sin reutilizar la caché de Turborepo, ejecutar `pnpm test --force`.
 

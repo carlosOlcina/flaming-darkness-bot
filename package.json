@@ -4,6 +4,8 @@
   "scripts": {
     "build": "turbo run build",
     "dev": "turbo run dev",
+    "dev:infra:check": "node --test tools/dev/compose-config.test.mjs",
+    "dev:infra:smoke": "node --test tools/dev/compose-smoke.test.mjs",
     "lint": "turbo run lint",
     "test": "turbo run test",
     "format": "prettier --write \"**/*.{ts,tsx,md}\""
