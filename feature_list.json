@@ -92,6 +92,21 @@
       ]
     },
     {
+      "name": "local-development-compose",
+      "title": "Entorno de desarrollo local con Docker Compose",
+      "description": "Preparar la infraestructura local reproducible para desarrollar y verificar las aplicaciones y los importadores sin usar servicios de producción, mediante PostgreSQL y un servidor de almacenamiento compatible con S3.",
+      "sdd": true,
+      "sdd_language": "es",
+      "status": "done",
+      "acceptance_criteria": [
+        "Un archivo Compose en la raíz permite iniciar PostgreSQL 17 y RustFS (compatible con S3) para desarrollo local, con imágenes versionadas, persistencia mediante volúmenes y puertos publicados solo en la interfaz de loopback.",
+        "El entorno proporciona una instancia PostgreSQL independiente, optativa y descartable para las suites de integración existentes, preservando su contrato local de TEST_DATABASE_URL y sin mezclar datos de desarrollo y pruebas.",
+        "La configuración y las instrucciones permiten establecer credenciales exclusivamente locales, acceder a PostgreSQL y a la API/consola S3, crear un bucket de desarrollo y configurar un cliente S3 sin credenciales de producción.",
+        "AGENTS.md y la documentación aplicable explican cómo iniciar, comprobar, usar y detener los servicios, ejecutar las pruebas de integración y preservar o limpiar volúmenes deliberadamente.",
+        "La configuración se verifica automáticamente y se documentan comprobaciones de conexión reales a PostgreSQL y de escritura, lectura y eliminación de un objeto en S3 local; las suites habituales no requieren Docker ni credenciales reales."
+      ]
+    },
+    {
       "name": "albion-asset-import",
       "title": "Procesamiento e importación de assets de Albion a S3",
       "description": "Implementar la CLI Rust de tools/asset-importer para procesar los recursos gráficos necesarios para el catálogo de Albion y publicarlos en almacenamiento compatible con S3. Establecer una correspondencia estable entre los identificadores del catálogo y los recursos que consumirán la web y el generador de imágenes.",
