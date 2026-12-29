@@ -11,6 +11,7 @@ import {
 } from "@flaming-darkness/database";
 import { requireTestDatabaseUrl } from "@flaming-darkness/database/test-support";
 import { persistCatalog } from "../src/persist-catalog.js";
+import { exportAssetManifest } from "../src/export-asset-manifest.js";
 import {
   fixtureDocuments,
   fixtureSnapshot,
@@ -163,6 +164,49 @@ function expectActiveSkillUnion(data: Awaited<ReturnType<typeof allRows>>) {
 }
 
 describe("catalog PostgreSQL integration", () => {
+  it("asset R1/R18 exports exact available identities from a consistent current revision", async () => {
+    await persistCatalog(client, catalogA, null);
+    const first = await exportAssetManifest(client);
+    expect(first).toEqual({
+      schemaVersion: 1,
+      catalogSource: catalogA.source,
+      catalogRevision: revisionA,
+      items: catalogA.items.map(({ uniqueName }) => uniqueName).sort(),
+      skills: catalogA.skills.map(({ uniqueName }) => uniqueName).sort(),
+    });
+    const [concurrent] = await Promise.all([
+      exportAssetManifest(client),
+      persistCatalog(client, catalogB, revisionA),
+    ]);
+    const second = await exportAssetManifest(client);
+    expect(second.catalogRevision).toBe(revisionB);
+    expect(second.items).toEqual(
+      catalogB.items.map(({ uniqueName }) => uniqueName).sort(),
+    );
+    expect(second.skills).toEqual(
+      catalogB.skills.map(({ uniqueName }) => uniqueName).sort(),
+    );
+    expect(second.items).not.toContain(variant);
+    expect(second.skills).not.toContain(retiredSkill);
+    expect([first, second]).toContainEqual(concurrent);
+  });
+
+  it("asset R2 rejects empty and inconsistent provenance, accepts an empty skill list", async () => {
+    await expect(exportAssetManifest(client)).rejects.toThrow(
+      "consistent catalog",
+    );
+    const catalog = normalizeCatalog(
+      fixtureSnapshot(revisionA, noLinkedSkills()),
+    );
+    await persistCatalog(client, catalog, null);
+    expect((await exportAssetManifest(client)).skills).toEqual([]);
+    await client.albionCatalogRelease.deleteMany({
+      where: { sourceFile: "localization.json" },
+    });
+    await expect(exportAssetManifest(client)).rejects.toThrow(
+      "consistent catalog",
+    );
+  });
   it("R5/R9/R10/R11/R13 imports a normalized snapshot on an empty migrated schema with exact provenance", async () => {
     const report = await persistCatalog(client, catalogA, null);
     expect(report).toMatchObject({
