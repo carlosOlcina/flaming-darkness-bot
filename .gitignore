@@ -33,3 +33,4 @@ coverage
 *.sw?
 
 tools/asset-importer/target/
+catalog-assets.json

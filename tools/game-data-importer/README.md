@@ -54,6 +54,12 @@ Los errores emiten una línea JSON a stderr con `status: "error"`, código, revi
 
 Ante un error de persistencia, la carga se revierte. Si se perdió la conexión durante la confirmación, repetir la misma revisión permite determinar si quedó aplicada.
 
+## Exportación de identidades para iconos
+
+Tras importar un catálogo válido, `node tools/game-data-importer/dist/index.js export-assets` desde la raíz exporta únicamente la revisión vigente y los identificadores disponibles de objetos y habilidades a stdout en formato JSON 1. La lectura usa una transacción de aislamiento Repeatable Read y comprueba la procedencia de la revisión. Los retirados quedan excluidos y una lista de habilidades vacía es válida. Un catálogo vacío o incoherente produce un error saneado en stderr con código 5, sin emitir manifiesto utilizable. El comando usa DATABASE_URL y no descarga ni modifica el catálogo.
+
+Guarda la salida en `catalog-assets.json` (PowerShell 7+ o shell con redirección UTF-8), tras verificar el código de salida. Consulta [asset-importer](../asset-importer/README.md) para el procesamiento Rust independiente y configuración local compatible con S3.
+
 ## Pruebas
 
 ```bash

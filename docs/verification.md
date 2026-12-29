@@ -45,6 +45,8 @@ pnpm --filter @flaming-darkness/asset-importer cargo:build
 pnpm --filter @flaming-darkness/asset-importer cargo:test
 ```
 
+Para features de procesamiento de assets Rust, ambos comandos Cargo son obligatorios. Las pruebas del importador de assets usan imágenes generadas, servidor HTTP y destino S3 simulados en loopback, sin credenciales de producción ni descarga de iconos reales. Los vectores de claves de Rust y TypeScript se comparten y se ejecutan también con `pnpm test`. Cuando se modifica el exportador de manifiestos del catálogo o la lógica compartida de revisión, se ejecutan las dos suites PostgreSQL existentes en orden (bot primero, importador después), tras el build y con `TEST_DATABASE_URL` descartable según el README raíz.
+
 ## Verification Levels
 
 ### Level 1 — Unit and Integration Tests (Mandatory)
