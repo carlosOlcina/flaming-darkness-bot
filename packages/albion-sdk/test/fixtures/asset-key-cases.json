@@ -1,0 +1,20 @@
+[
+  {"kind":"item","id":"FIXTURE_ITEM","key":"albion/v1/items/FIXTURE_ITEM.png"},
+  {"kind":"skill","id":"FIXTURE_ITEM","key":"albion/v1/skills/FIXTURE_ITEM.png"},
+  {"kind":"item","id":"Fixture-item.~","key":"albion/v1/items/Fixture-item.~.png"},
+  {"kind":"item","id":"FIXTURE@0","key":"albion/v1/items/FIXTURE%400.png"},
+  {"kind":"item","id":"FIXTURE@1","key":"albion/v1/items/FIXTURE%401.png"},
+  {"kind":"item","id":"FIXTURE@2","key":"albion/v1/items/FIXTURE%402.png"},
+  {"kind":"item","id":"FIXTURE@3","key":"albion/v1/items/FIXTURE%403.png"},
+  {"kind":"item","id":"FIXTURE@4","key":"albion/v1/items/FIXTURE%404.png"},
+  {"kind":"item","id":"FIXTURE%404","key":"albion/v1/items/FIXTURE%25404.png"},
+  {"kind":"skill","id":"Éclair !'()*","key":"albion/v1/skills/%C3%89clair%20%21%27%28%29%2A.png"},
+  {"kind":"item","id":""},
+  {"kind":"skill","id":"."},
+  {"kind":"item","id":".."},
+  {"kind":"item","id":"  "},
+  {"kind":"item","id":"a/b"},
+  {"kind":"item","id":"a\\b"},
+  {"kind":"item","id":"a\u007fb"},
+  {"kind":"skill","id":"a\u0000b"}
+]

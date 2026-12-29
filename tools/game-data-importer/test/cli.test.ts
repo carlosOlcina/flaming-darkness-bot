@@ -34,18 +34,45 @@ const report: ImportReport = {
 
 function dependencies() {
   const persist = vi.fn(async () => report);
+  const manifest = {
+    schemaVersion: 1 as const,
+    catalogSource: catalog.source,
+    catalogRevision: revisionA,
+    items: ["TEST"],
+    skills: [],
+  };
+  const exportAssets = vi.fn(async () => manifest);
   const close = vi.fn(async () => undefined);
   const test = {
     databaseUrl: vi.fn(() => "postgresql://test:secret@localhost/example"),
     verifyRevisionOrder: vi.fn(async () => undefined),
     downloadCatalog: vi.fn(async () => snapshot),
     normalizeCatalog: vi.fn(() => catalog),
-    connect: vi.fn(() => ({ persist, close })),
+    connect: vi.fn(() => ({ persist, exportAssets, close })),
   } satisfies CliDependencies;
-  return { test, persist, close };
+  return { test, persist, close, exportAssets, manifest };
 }
 
 describe("game-data-importer CLI", () => {
+  it("asset R1/R2 exports only from the database, closes the client and sanitizes errors", async () => {
+    const { test, close, exportAssets, manifest } = dependencies();
+    expect(await run(["export-assets"], test)).toEqual({
+      exitCode: 0,
+      message: JSON.stringify(manifest),
+    });
+    expect(test.downloadCatalog).not.toHaveBeenCalled();
+    expect(close).toHaveBeenCalledOnce();
+    exportAssets.mockRejectedValueOnce(new Error("secret"));
+    const failure = await run(["export-assets"], test);
+    expect(failure.exitCode).toBe(5);
+    expect(failure.message).not.toContain("secret");
+    expect(JSON.parse(failure.message).status).toBe("error");
+    expect(close).toHaveBeenCalledTimes(2);
+    expect(
+      (await run(["export-assets", "--revision", revisionA], test)).exitCode,
+    ).toBe(1);
+    expect(test.connect).toHaveBeenCalledTimes(2);
+  });
   it("R2 displays equivalent default and explicit help without I/O", async () => {
     const { test } = dependencies();
     const result = await run([], test);

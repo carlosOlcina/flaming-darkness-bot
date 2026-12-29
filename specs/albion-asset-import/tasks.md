@@ -1,0 +1,30 @@
+# Tareas — Procesamiento e importación de assets de Albion a S3
+
+- [x] T1 — Implementar contrato de identidad y vectores compartidos. (Covers: R3, R10, R11)
+  - Implementar claves puras en Rust y `@flaming-darkness/albion-sdk/render` con codificación, límites y errores especificados.
+  - Versionar exclusivamente los vectores sintéticos JSON y probar ambos lenguajes con ellos.
+- [x] T2 — Exportar instantánea de assets desde el catálogo PostgreSQL. (Covers: R1, R2, R3, R18)
+  - Extraer y reutilizar el comprobador de revisión vigente sin alterar las reglas de importación.
+  - Incorporar el subcomando `export-assets`, transacción de lectura consistente, validación de IDs y contrato JSON.
+  - Probar exportación, errores, exclusión de retirados y concurrencia con la importación del catálogo.
+- [x] T3 — Preparar entrada y configuración de la CLI Rust. (Covers: R3, R4, R12, R13, R21, R22)
+  - Actualizar Cargo.toml y Cargo.lock, mantener scripts explícitos y estructura independiente.
+  - Admitir `import --manifest`, ayuda, validación completa de manifiesto y entorno sin acceso externo prematuro.
+  - Probar formatos, límites, argumentos, configuración de S3 y diagnóstico sin secretos.
+- [x] T4 — Implementar obtención y procesamiento de iconos. (Covers: R5, R6, R7, R8, R9, R22)
+  - Integrar Render por clase e identidad exacta con los parámetros fijos, límites, esperas, reintentos y códigos de error.
+  - Transformar PNG válidos a 128 × 128 RGBA con ajuste, centrado y transparencia; calcular huella SHA-256 de bytes de salida.
+  - Probar respuestas HTTP simuladas con PNG propios, variantes, límites de tiempo/tamaño, reintentos y píxeles de salida.
+- [x] T5 — Implementar la publicación S3 por objeto. (Covers: R12, R13, R14, R15, R16, R17, R18, R21, R22)
+  - Integrar cliente SigV4, endpoint y path-style; verificar bucket existente y diferenciar ausencia de errores HEAD.
+  - Publicar PNG con tipo y huella, omitir salidas coincidentes y actualizar en la misma clave.
+  - Verificar protocolo con destino simulado, incluidos permisos, fallos de subida, reejecución y preservación de retirados.
+- [x] T6 — Integrar el flujo por lotes y el resultado público. (Covers: R3, R4, R7, R17, R19, R20, R21, R22)
+  - Coordinar adaptadores reales, procesamiento secuencial y claves sin dependencias de las aplicaciones.
+  - Emitir informe JSON, códigos de salida y diagnósticos saneados, incluyendo recuentos de resultados parciales y no procesados.
+  - Probar lotes representativos, preflight, interrupción por límites del proveedor, fallos mixtos y recuperación posterior con mocks.
+- [x] T7 — Documentar y verificar la feature. (Covers: R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, R13, R14, R15, R16, R17, R18, R19, R20, R21, R22)
+  - Documentar fuentes, alcance, necesidad de comprobar derechos de uso, claves, formato, límites, credenciales, destino RustFS, permisos efectivos y ejecución reproducible en PowerShell y shell.
+  - Excluir manifiestos operativos de Git; conservar fixtures sintéticos y ausencia de recursos/secretos reales en pruebas y repositorio.
+  - Ejecutar lint, tipos, tests unitarios y E2E, build, ambas suites PostgreSQL secuenciales con entorno descartable y los comandos Cargo build/test, según `design.md` y `docs/verification.md`.
+  - Registrar resultados y trazabilidad requisito ↔ prueba en `progress/impl_albion-asset-import.md` para revisión.

@@ -43,5 +43,14 @@ export interface CatalogConnection {
     catalog: NormalizedCatalog,
     expectedCurrentRevision: string | null,
   ): Promise<ImportReport>;
+  exportAssets(): Promise<AssetManifest>;
   close(): Promise<void>;
+}
+
+export interface AssetManifest {
+  schemaVersion: 1;
+  catalogSource: string;
+  catalogRevision: string;
+  items: string[];
+  skills: string[];
 }

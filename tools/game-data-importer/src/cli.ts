@@ -12,6 +12,7 @@ import {
   requireDatabaseUrl,
 } from "@flaming-darkness/database";
 import { persistCatalog } from "./persist-catalog.js";
+import { exportAssetManifest } from "./export-asset-manifest.js";
 import {
   type CatalogConnection,
   type CliResult,
@@ -22,6 +23,7 @@ const HELP = [
   "Usage: game-data-importer [--help]",
   "Import static Albion game data independently of the backend.",
   "  import --revision <sha> [--expected-current <sha>]",
+  "  export-assets",
   "  DATABASE_URL must identify a migrated PostgreSQL database.",
 ].join("\n");
 
@@ -52,6 +54,7 @@ const productionDependencies: CliDependencies = {
     });
     return {
       persist: (catalog, expected) => persistCatalog(client, catalog, expected),
+      exportAssets: () => exportAssetManifest(client),
       close: () => client.$disconnect(),
     };
   },
@@ -122,13 +125,18 @@ export async function run(
     return { message: HELP, exitCode: 0 };
   }
 
-  let parsed: Arguments;
+  const exportAssets = args[0] === "export-assets";
+  let parsed: Arguments | undefined;
   try {
-    parsed = parseArguments(args);
+    if (exportAssets) {
+      if (args.length !== 1) throw new Error("Invalid export option");
+    } else {
+      parsed = parseArguments(args);
+    }
   } catch (error) {
     return failure("INVALID_ARGUMENTS", 1, (error as Error).message);
   }
-  const { revision, expectedCurrentRevision } = parsed;
+  const revision = parsed?.revision;
   let databaseUrl: string;
   try {
     databaseUrl = requireDatabaseUrl(dependencies.databaseUrl());
@@ -145,23 +153,28 @@ export async function run(
   }
 
   let catalog;
-  try {
-    await dependencies.verifyRevisionOrder(
-      expectedCurrentRevision ?? REFERENCE_REVISION,
-      revision,
-    );
-    catalog = dependencies.normalizeCatalog(
-      await dependencies.downloadCatalog(revision),
-    );
-  } catch (error) {
-    return catalogFailure(error, revision);
+  if (parsed) {
+    try {
+      await dependencies.verifyRevisionOrder(
+        parsed.expectedCurrentRevision ?? REFERENCE_REVISION,
+        parsed.revision,
+      );
+      catalog = dependencies.normalizeCatalog(
+        await dependencies.downloadCatalog(parsed.revision),
+      );
+    } catch (error) {
+      return catalogFailure(error, parsed.revision);
+    }
   }
 
   let connection: CatalogConnection | undefined;
   let result: CliResult;
   try {
     connection = dependencies.connect(databaseUrl);
-    const report = await connection.persist(catalog, expectedCurrentRevision);
+    const report =
+      parsed && catalog
+        ? await connection.persist(catalog, parsed.expectedCurrentRevision)
+        : await connection.exportAssets();
     result = { message: JSON.stringify(report), exitCode: 0 };
   } catch (error) {
     if (

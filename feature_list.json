@@ -112,7 +112,7 @@
       "description": "Implementar la CLI Rust de tools/asset-importer para procesar los recursos gráficos necesarios para el catálogo de Albion y publicarlos en almacenamiento compatible con S3. Establecer una correspondencia estable entre los identificadores del catálogo y los recursos que consumirán la web y el generador de imágenes.",
       "sdd": true,
       "sdd_language": "es",
-      "status": "pending",
+      "status": "done",
       "acceptance_criteria": [
         "La spec define las fuentes utilizables, los tipos de recursos, los formatos de salida y la convención de claves de almacenamiento por identificador de Albion.",
         "La CLI Rust permite procesar en lote los recursos seleccionados y generar resultados en los formatos y dimensiones acordados.",
