@@ -1,5 +1,8 @@
 import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
+import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -79,21 +82,25 @@ function connect(schema?: string) {
   });
 }
 
+function deploy(url: string, extra: string[] = []) {
+  return execFileSync(
+    process.execPath,
+    [require.resolve("prisma/build/index.js"), "migrate", "deploy", ...extra],
+    {
+      cwd: databaseDirectory,
+      env: { ...process.env, DATABASE_URL: url },
+      encoding: "utf8",
+      timeout: 30_000,
+    },
+  );
+}
+
 beforeEach(async () => {
   schemaName = "catalog_probe_" + randomUUID().replaceAll("-", "");
   admin = connect();
   const url = new URL(databaseUrl);
   url.searchParams.set("schema", schemaName);
-  execFileSync(
-    process.execPath,
-    [require.resolve("prisma/build/index.js"), "migrate", "deploy"],
-    {
-      cwd: databaseDirectory,
-      env: { ...process.env, DATABASE_URL: url.toString() },
-      encoding: "utf8",
-      timeout: 30_000,
-    },
-  );
+  deploy(url.toString());
   client = connect(schemaName);
 });
 
@@ -111,29 +118,31 @@ afterEach(async () => {
   }
 });
 
-async function allRows() {
+async function allRows(database = client) {
   return {
-    releases: await client.albionCatalogRelease.findMany({
+    releases: await database.albionCatalogRelease.findMany({
       orderBy: [{ sourceRevision: "asc" }, { sourceFile: "asc" }],
     }),
-    categories: await client.albionCategory.findMany({
+    categories: await database.albionCategory.findMany({
       orderBy: { code: "asc" },
     }),
-    slots: await client.equipmentSlot.findMany({ orderBy: { code: "asc" } }),
-    items: await client.albionItem.findMany({ orderBy: { uniqueName: "asc" } }),
-    skills: await client.albionSkill.findMany({
+    slots: await database.equipmentSlot.findMany({ orderBy: { code: "asc" } }),
+    items: await database.albionItem.findMany({
       orderBy: { uniqueName: "asc" },
     }),
-    categoryTranslations: await client.albionCategoryTranslation.findMany({
+    skills: await database.albionSkill.findMany({
+      orderBy: { uniqueName: "asc" },
+    }),
+    categoryTranslations: await database.albionCategoryTranslation.findMany({
       orderBy: [{ categoryCode: "asc" }, { locale: "asc" }],
     }),
-    itemTranslations: await client.albionItemTranslation.findMany({
+    itemTranslations: await database.albionItemTranslation.findMany({
       orderBy: [{ itemUniqueName: "asc" }, { locale: "asc" }],
     }),
-    skillTranslations: await client.albionSkillTranslation.findMany({
+    skillTranslations: await database.albionSkillTranslation.findMany({
       orderBy: [{ skillUniqueName: "asc" }, { locale: "asc" }],
     }),
-    associations: await client.albionItemSkill.findMany({
+    associations: await database.albionItemSkill.findMany({
       orderBy: [
         { itemUniqueName: "asc" },
         { skillUniqueName: "asc" },
@@ -679,5 +688,130 @@ describe("catalog PostgreSQL integration", () => {
     } finally {
       await competitor.$disconnect();
     }
+  });
+});
+
+describe("guild migration and catalog isolation", () => {
+  it("guild R17/R18: preserves imported catalog rows when deploying the additive migration", async () => {
+    const legacySchema = "guild_legacy_" + randomUUID().replaceAll("-", "");
+    const directory = mkdtempSync(join(tmpdir(), "guild-migration-"));
+    const legacy = connect(legacySchema);
+    const url = new URL(databaseUrl);
+    url.searchParams.set("schema", legacySchema);
+    try {
+      const config = join(directory, "prisma.config.ts");
+      const migrationDirectory = join(directory, "migrations");
+      const historicalName = "20261223000000_albion_catalog";
+      mkdirSync(migrationDirectory);
+      cpSync(
+        join(databaseDirectory, "prisma", "migrations", historicalName),
+        join(migrationDirectory, historicalName),
+        { recursive: true },
+      );
+      cpSync(
+        join(databaseDirectory, "prisma", "migrations", "migration_lock.toml"),
+        join(migrationDirectory, "migration_lock.toml"),
+      );
+      writeFileSync(
+        join(directory, "schema.prisma"),
+        'datasource db {\n  provider = "postgresql"\n}\n',
+      );
+      writeFileSync(
+        config,
+        'export default { schema: "./schema.prisma", migrations: { path: "./migrations" }, datasource: { url: process.env.DATABASE_URL } };',
+      );
+      expect(deploy(url.toString(), ["--config", config])).toContain(
+        historicalName,
+      );
+      await persistCatalog(legacy, catalogA, null);
+      const before = await allRows(legacy);
+      expect(before.items.length).toBeGreaterThan(0);
+      expect(deploy(url.toString())).toContain("20261230000000_guild_domain");
+      expect(await allRows(legacy)).toEqual(before);
+      expect(deploy(url.toString())).toContain("No pending migrations");
+      const history = await legacy.$queryRaw<
+        { migration_name: string }[]
+      >`SELECT migration_name FROM "_prisma_migrations" WHERE finished_at IS NOT NULL ORDER BY migration_name`;
+      expect(history.map((row) => row.migration_name)).toEqual([
+        historicalName,
+        "20261230000000_guild_domain",
+      ]);
+    } finally {
+      try {
+        await legacy.$disconnect();
+        await admin.$executeRaw(
+          Prisma.sql`DROP SCHEMA IF EXISTS ${Prisma.raw('"' + legacySchema + '"')} CASCADE`,
+        );
+      } finally {
+        rmSync(directory, { recursive: true, force: true });
+      }
+    }
+  });
+
+  it("guild R19: preserves all guild rows through catalog import and revision update", async () => {
+    const user = await client.discordUser.create({
+      data: { discordId: "12345678901234567890" },
+    });
+    const template = await client.composition.create({
+      data: { name: "Raid" },
+    });
+    const party = await client.compositionParty.create({
+      data: { compositionId: template.id, name: "Party", position: 1 },
+    });
+    const role = await client.compositionRole.create({
+      data: {
+        compositionId: template.id,
+        partyId: party.id,
+        name: "Tank",
+        position: 1,
+      },
+    });
+    const slot = await client.compositionSlot.create({
+      data: { compositionId: template.id, roleId: role.id, position: 1 },
+    });
+    const cta = await client.cta.create({
+      data: {
+        compositionId: template.id,
+        organizerDiscordId: user.discordId,
+        name: "CTA",
+        scheduledAt: new Date("2027-01-01T18:00:00Z"),
+      },
+    });
+    const signup = await client.ctaSignup.create({
+      data: {
+        ctaId: cta.id,
+        compositionId: template.id,
+        slotId: slot.id,
+        playerDiscordId: user.discordId,
+      },
+    });
+    const guildRows = async () => ({
+      users: await client.discordUser.findMany(),
+      compositions: await client.composition.findMany(),
+      parties: await client.compositionParty.findMany(),
+      roles: await client.compositionRole.findMany(),
+      slots: await client.compositionSlot.findMany(),
+      ctas: await client.cta.findMany(),
+      signups: await client.ctaSignup.findMany(),
+    });
+    const expected = {
+      users: [user],
+      compositions: [template],
+      parties: [party],
+      roles: [role],
+      slots: [slot],
+      ctas: [cta],
+      signups: [signup],
+    };
+    await persistCatalog(client, catalogA, null);
+    expect(await guildRows()).toEqual(expected);
+    await persistCatalog(client, catalogB, revisionA);
+    expect(await guildRows()).toEqual(expected);
+    expect(
+      await client.albionItem.findUnique({ where: { uniqueName: "NEW_ITEM" } }),
+    ).toMatchObject({ isAvailable: true });
+    expect(
+      await client.albionItem.findUnique({ where: { uniqueName: variant } }),
+    ).toMatchObject({ isAvailable: false });
   });
 });
