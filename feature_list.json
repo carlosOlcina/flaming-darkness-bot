@@ -128,7 +128,7 @@
       "description": "Definir antes de programar la lógica de negocio las tablas propias del gremio para composiciones, parties, roles y plazas, CTA e inscripciones. Establecer la identidad Discord necesaria, los vínculos con datos de Albion cuando correspondan y las restricciones de integridad mediante Prisma y PostgreSQL.",
       "sdd": true,
       "sdd_language": "es",
-      "status": "pending",
+      "status": "done",
       "acceptance_criteria": [
         "Se definen y versionan las tablas y relaciones necesarias para composiciones reutilizables, parties ordenadas, roles y plazas fijas, CTA e inscripciones del MVP.",
         "El modelo representa las identidades Discord necesarias para organizadores e inscritos, los estados de CTA y su distribución de plazas de forma persistente.",

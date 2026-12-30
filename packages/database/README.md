@@ -43,3 +43,23 @@ La suite de integración del bot aplica las migraciones a un esquema PostgreSQL 
 La suite PostgreSQL del importador usa la misma validación de TEST_DATABASE_URL, migraciones y esquemas descartables. Consulta su README para ejecutar la carga inicial, actualizar y probar la persistencia.
 
 El importador limita las habilidades vigentes a las vinculadas explícitamente a objetos equipables con ranura de origen. Al perder el último vínculo válido, una habilidad previamente importada conserva su identidad y procedencia y queda indisponible. Se importan objetos del catálogo formateado con ranura efectiva y traducciones EN-US/ES-ES de las entidades seleccionadas. La pérdida de ranura retira un objeto conservando su identidad.
+
+## Dominio del gremio
+
+La migración aditiva `20261230000000_guild_domain` crea siete modelos propios del gremio y el enum exportado `CtaStatus`.
+
+| Modelo | Función |
+|---|---|
+| `DiscordUser` | Identidad global de Discord conservada como texto decimal. |
+| `Composition` | Plantilla reutilizable, con parties ordenadas. |
+| `CompositionParty` | Party con nombre personalizado y posición. |
+| `CompositionRole` | Etiqueta de combate contextual de una party. |
+| `CompositionSlot` | Plaza individual de un rol; el número de plazas determina su capacidad. |
+| `Cta` | Evento con composición, organizador, fecha absoluta, estado y publicación Discord opcional. |
+| `CtaSignup` | Ocupación por jugador y plaza en un CTA. |
+
+Las composiciones del MVP se crearán con todo su árbol en una transacción y su distribución quedará fija. Los CTA que reutilizan una composición mantienen ocupaciones independientes. Las claves compuestas impiden cruzar composiciones, la clave primaria de inscripción `(ctaId, playerDiscordId)` impide duplicar un jugador y la clave única `(ctaId, slotId)` impide ocupar dos veces una plaza. Las relaciones son restrictivas para preservar referencias. El SQL rechaza nombres blancos, posiciones no positivas, snowflakes mal formados y mensajes sin canal. Los roles del gremio son etiquetas propias; las referencias al equipamiento y habilidades del catálogo se concretarán con las builds.
+
+Los servicios futuros adquirirán un bloqueo `SELECT FOR UPDATE` parametrizado sobre la fila del CTA en una transacción antes de inscribir, cambiar plaza o cancelar el evento. Comprobarán el estado `OPEN` para inscripciones y cambios. Un cambio modificará `slotId` de la inscripción existente, de manera que un conflicto revierte la transacción y conserva la plaza previa. Cancelar un CTA cambia su estado a `CANCELLED` y conserva sus inscritos. La cancelación de una inscripción elimina únicamente su fila. La aplicación resolverá los permisos y traducirá los conflictos de persistencia.
+
+Para desplegar el modelo del gremio se utilizan los comandos `prisma:migrate:deploy`, `prisma:migrate:status` y `prisma:generate` descritos arriba. El despliegue conserva la migración histórica y los datos del catálogo. La verificación utiliza la instancia PostgreSQL descartable del [README raíz](../../README.md) y ejecuta secuencialmente `pnpm --filter bot test:integration` y `pnpm --filter @flaming-darkness/game-data-importer test:integration` con `TEST_DATABASE_URL` explícita. Las pruebas comprueban las restricciones, la contención entre conexiones y la conservación del catálogo y los datos del gremio en las actualizaciones.

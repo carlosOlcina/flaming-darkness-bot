@@ -111,3 +111,99 @@ model AlbionItemSkill {
   @@id([itemUniqueName, skillUniqueName, group])
   @@index([skillUniqueName])
 }
+
+enum CtaStatus {
+  PENDING_PUBLICATION
+  OPEN
+  CANCELLED
+}
+
+model DiscordUser {
+  discordId     String      @id @db.VarChar(20)
+  organizedCtas Cta[]
+  signups       CtaSignup[]
+}
+
+model Composition {
+  id        String             @id @default(uuid()) @db.Uuid
+  name      String
+  createdAt DateTime           @default(now()) @db.Timestamptz(3)
+  parties   CompositionParty[]
+  ctas      Cta[]
+}
+
+model CompositionParty {
+  id            String            @id @default(uuid()) @db.Uuid
+  compositionId String            @db.Uuid
+  name          String
+  position      Int
+  composition   Composition       @relation(fields: [compositionId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  roles         CompositionRole[]
+
+  @@unique([id, compositionId])
+  @@unique([compositionId, position])
+}
+
+model CompositionRole {
+  id            String            @id @default(uuid()) @db.Uuid
+  compositionId String            @db.Uuid
+  partyId       String            @db.Uuid
+  name          String
+  position      Int
+  party         CompositionParty  @relation(fields: [partyId, compositionId], references: [id, compositionId], onDelete: Restrict, onUpdate: Restrict)
+  slots         CompositionSlot[]
+
+  @@unique([id, compositionId])
+  @@unique([partyId, position])
+  @@index([partyId, compositionId])
+}
+
+model CompositionSlot {
+  id            String          @id @default(uuid()) @db.Uuid
+  compositionId String          @db.Uuid
+  roleId        String          @db.Uuid
+  position      Int
+  role          CompositionRole @relation(fields: [roleId, compositionId], references: [id, compositionId], onDelete: Restrict, onUpdate: Restrict)
+  signups       CtaSignup[]
+
+  @@unique([id, compositionId])
+  @@unique([roleId, position])
+  @@index([roleId, compositionId])
+}
+
+model Cta {
+  id                 String      @id @default(uuid()) @db.Uuid
+  compositionId      String      @db.Uuid
+  organizerDiscordId String      @db.VarChar(20)
+  name               String
+  scheduledAt        DateTime    @db.Timestamptz(3)
+  status             CtaStatus   @default(PENDING_PUBLICATION)
+  discordChannelId   String?     @db.VarChar(20)
+  discordMessageId   String?     @unique @db.VarChar(20)
+  createdAt          DateTime    @default(now()) @db.Timestamptz(3)
+  composition        Composition @relation(fields: [compositionId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  organizer          DiscordUser @relation(fields: [organizerDiscordId], references: [discordId], onDelete: Restrict, onUpdate: Restrict)
+  signups            CtaSignup[]
+
+  @@unique([id, compositionId])
+  @@index([compositionId])
+  @@index([organizerDiscordId])
+  @@index([status, scheduledAt])
+}
+
+model CtaSignup {
+  ctaId           String          @db.Uuid
+  compositionId   String          @db.Uuid
+  slotId          String          @db.Uuid
+  playerDiscordId String          @db.VarChar(20)
+  joinedAt        DateTime        @default(now()) @db.Timestamptz(3)
+  cta             Cta             @relation(fields: [ctaId, compositionId], references: [id, compositionId], onDelete: Restrict, onUpdate: Restrict)
+  slot            CompositionSlot @relation(fields: [slotId, compositionId], references: [id, compositionId], onDelete: Restrict, onUpdate: Restrict)
+  player          DiscordUser     @relation(fields: [playerDiscordId], references: [discordId], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([ctaId, playerDiscordId])
+  @@unique([ctaId, slotId])
+  @@index([playerDiscordId])
+  @@index([slotId, compositionId])
+  @@index([ctaId, compositionId])
+}

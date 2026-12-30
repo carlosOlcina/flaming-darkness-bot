@@ -4,7 +4,7 @@ export default defineConfig({
   test: {
     globals: true,
     root: './',
-    include: ['test/prisma.integration.ts'],
+    include: ['test/prisma.integration.ts', 'test/guild-domain.integration.ts'],
     testTimeout: 120000,
   },
 });

@@ -127,7 +127,11 @@ describe('Prisma workspace', () => {
   it('configures PostgreSQL and the versioned Albion catalog models (R2, R3, R4, R8)', () => {
     expect(runPrisma(['validate'])).toContain('is valid');
     expect(schema).toMatch(/provider\s*=\s*"postgresql"/);
-    expect(schema.match(/^model \w+/gm)).toEqual([
+    expect(
+      schema
+        .match(/^model \w+/gm)
+        ?.filter((model) => /^model (Albion|EquipmentSlot)/.test(model)),
+    ).toEqual([
       'model AlbionCatalogRelease',
       'model AlbionCategory',
       'model AlbionCategoryTranslation',

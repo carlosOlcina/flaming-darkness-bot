@@ -86,3 +86,12 @@
 - R1–R22, T1–T7 y checkpoints C1–C6 conformes. Informes en `progress/impl_albion-asset-import.md` y `progress/review_albion-asset-import.md`.
 - El usuario aceptó explícitamente la implementación y solicitó su publicación mediante PR contra `main`. Estado `done`. Cierre Git y PR delegados a `commiter`.
 - Verificación de cierre repetida por `commiter`: lint 9/9 sin avisos, tipos bot/web, 79 pruebas unitarias con caché normal de Turbo, E2E 1/1, build 7/7, Cargo build y 21/21 pruebas, PostgreSQL bot 9/9 e importador 12/12. Se detuvo y retiró solo `postgres-test`. Rama propia creada a partir de `main` confirmado y sincronizado; publicación registrada en `progress/pr_albion-asset-import.md`.
+
+
+## 2026-12-30 - Modelo de datos del gremio y migraciones del MVP (`guild-domain-schema`)
+
+- Especificación SDD en español aprobada, con R1–R20 y T1–T7 completados. El modelo utiliza composiciones reutilizables con parties, roles y plazas individuales, identidades Discord, CTA e inscripciones independientes por evento.
+- Incorporados siete modelos Prisma, enum `CtaStatus` y migración PostgreSQL aditiva con DDL transaccional, claves foráneas compuestas restrictivas, unicidad de plaza e inscripción por CTA y restricciones CHECK. La migración histórica de Albion se conserva intacta y se valida la independencia de los datos del gremio durante las actualizaciones de catálogo.
+- Se verificaron la persistencia, las relaciones y restricciones, la contención real entre transacciones independientes, el rollback de un cambio de plaza conflictivo, la cancelación y la migración de un catálogo importado. Se documentó el contrato de persistencia y transacciones para las features de servicios posteriores.
+- Revisión independiente `APPROVED`, con R1–R20, T1–T7 y checkpoints C1–C6 conformes. Verificación final correcta: lint 9/9 sin errores ni avisos, tipos de ambas aplicaciones, 79 pruebas unitarias, E2E 1/1, build 7/7, PostgreSQL bot 17/17 e importador 14/14. Ambas integraciones fueron ejecutadas secuencialmente y la instancia descartable quedó detenida y retirada. Informes en `progress/impl_guild-domain-schema.md` y `progress/review_guild-domain-schema.md`.
+- El usuario aceptó explícitamente la implementación final. Estado `done`. Cierre Git mediante commits atómicos y PR contra `main` delegado a `commiter`.

@@ -429,12 +429,12 @@ describe('Albion catalog PostgreSQL integration', () => {
     await pool.query(`DROP TABLE "GuildReferenceProbe"`);
   });
 
-  it('R8: the migrated schema contains only the catalog tables and their declared fields', async () => {
+  it('R8: the migrated schema contains the catalog tables and their declared fields', async () => {
     const result = await pool.query<{
       table_name: string;
       column_name: string;
     }>(
-      `SELECT table_name, column_name FROM information_schema.columns WHERE table_schema = $1 AND table_name <> '_prisma_migrations' ORDER BY table_name, column_name`,
+      `SELECT table_name, column_name FROM information_schema.columns WHERE table_schema = $1 AND (table_name LIKE 'Albion%' OR table_name = 'EquipmentSlot') ORDER BY table_name, column_name`,
       [schemaName],
     );
     const columns: Record<string, string[]> = {};
