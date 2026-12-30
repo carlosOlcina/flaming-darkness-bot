@@ -60,7 +60,90 @@ pnpm --filter bot prisma:migrate:deploy
 pnpm --filter bot prisma:migrate:status
 ```
 
-El despliegue no requiere base sombra. Cuando existan migraciones de dominio, el segundo comando comprueba el historial de migraciones. El backend no realiza migraciones durante su arranque.
+El despliegue no requiere base sombra. El segundo comando comprueba el historial de migraciones. Cuando se ejecuta directamente desde el host, se deben migrar las tablas antes de iniciar el backend. La imagen Docker automatiza este paso.
+
+## Imagen Docker del backend
+
+Desde la raíz del monorepo:
+
+```bash
+docker build --target runtime -f apps/bot/Dockerfile -t flaming-darkness-bot:local .
+```
+
+La imagen utiliza Node.js 24.14.0 Bookworm slim (`sha256:d8e448a56fc63242f70026718378bd4b00f8c82e78d20eefb199224a4d8e33d8`), pnpm 12.16.1 y las dependencias congeladas del lockfile. Incluye el backend NestJS compilado, la totalidad del cliente Prisma compilado, Prisma CLI 7.10.1 y las migraciones de la misma revisión. Se ejecuta como usuario `node` sin privilegios de root. La construcción genera los artefactos en Linux sin usar el cliente generado en el host, secretos o conexiones a la base.
+
+### Configuración y arranque
+
+| Variable | Configuración |
+| --- | --- |
+| `DATABASE_URL` | Obligatoria. URL privada `postgresql://` o `postgres://`, codificando caracteres reservados e incluyendo las opciones TLS del proveedor. Debe estar disponible tanto para Prisma CLI como para NestJS. |
+| `NODE_ENV` | `production` por defecto. |
+| `PORT` | Puerto TCP interno del servidor, 3000 por defecto. |
+| `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET` | Credenciales privadas reservadas para la futura integración de Discord. El arranque actual no las requiere. |
+
+Los secretos se suministran en tiempo de ejecución a través del entorno, mediante la configuración privada del orquestador o del proceso que invoca Docker. La API y la CLI reciben la misma URL. Los archivos `.env`, incluidas sus plantillas, las claves locales y los artefactos del host se excluyen del contexto de construcción.
+
+Para un PostgreSQL externo accesible desde el contenedor, configura `DATABASE_URL` en el entorno e inicia la imagen:
+
+```bash
+docker run --rm --env DATABASE_URL -p 127.0.0.1:3000:3000 flaming-darkness-bot:local
+```
+
+En desarrollo, con el PostgreSQL de Compose, inicia desde la raíz `docker compose up -d --wait postgres`. El contenedor debe compartir la red de Compose y utilizar el nombre del servicio `postgres`, pues `127.0.0.1` dentro del contenedor apunta a sí mismo. Si utilizas un nombre de proyecto Compose personalizado, adapta el nombre de red `flaming-darkness-bot_default`. Ejemplo con credenciales exclusivamente locales en PowerShell:
+
+```powershell
+$env:DATABASE_URL = 'postgresql://flaming_darkness_dev:flaming_darkness_dev@postgres:5432/flaming_darkness_dev'
+docker run --rm --network flaming-darkness-bot_default --env DATABASE_URL -p 127.0.0.1:3000:3000 flaming-darkness-bot:local
+Remove-Item Env:DATABASE_URL
+```
+
+En shell:
+
+```bash
+export DATABASE_URL='postgresql://flaming_darkness_dev:flaming_darkness_dev@postgres:5432/flaming_darkness_dev'
+docker run --rm --network flaming-darkness-bot_default --env DATABASE_URL -p 127.0.0.1:3000:3000 flaming-darkness-bot:local
+unset DATABASE_URL
+```
+
+El ejemplo ejecuta las migraciones contra la base local persistente de desarrollo. Para configurar otro puerto interno, añade `--env PORT=4321` y publica `-p 127.0.0.1:4321:4321`. Comprueba `GET /`, que devuelve HTTP 200 y `Hello World!`, con `Invoke-WebRequest http://127.0.0.1:3000/` en PowerShell o `curl --fail http://127.0.0.1:3000/` en shell. Docker comprueba también el endpoint HTTP mediante HEALTHCHECK. Si las migraciones demoran, configura un período de gracia suficiente para que el orquestador permita terminar el arranque.
+
+### Migraciones y concurrencia
+
+Cada arranque valida `DATABASE_URL`, ejecuta `prisma migrate deploy` en primer plano y espera a que termine con éxito. Solo después se inicia Node como PID 1 para gestionar las señales de cierre de NestJS y Prisma. Un error de configuración o de migración produce una salida no exitosa sin iniciar el servidor HTTP. Las migraciones aplicadas se conservan y únicamente se aplican las pendientes al volver a arrancar la misma revisión.
+
+Provisiona PostgreSQL antes de arrancar la imagen, con una conexión directa compatible con el bloqueo consultivo de Prisma. La cuenta de `DATABASE_URL` requiere CONNECT y los permisos efectivos USAGE, CREATE y modificación de objetos en el esquema de destino, incluida la tabla `_prisma_migrations`. Los objetos que una migración modifique deben pertenecer a la cuenta o a un rol cuyos permisos pueda asumir. No necesita ser superusuario. Si el proveedor ofrece un pooler incompatible con los bloqueos consultivos, configura la conexión directa tanto para la API como para migrar.
+
+Prisma coordina arranques concurrentes de la misma revisión mediante su bloqueo consultivo. Si una ejecución excede el tiempo de adquisición del bloqueo, la instancia correspondiente termina con error. El supervisor puede realizar un reintento tras un intervalo; cuando exista una migración fallida, revisa `migrate status` y los logs, corrige el problema y resuelve expresamente su estado con el procedimiento de Prisma antes de reintentar. No borres el historial ni reinicies la base para resolverlo. Coordina la compatibilidad del esquema cuando convivan réplicas de distintas revisiones.
+
+La misma imagen permite desplegar las migraciones anticipadamente o diagnosticar su historial. Usa el mismo entorno privado de ejecución y, si corresponde, añade `--network` con la red PostgreSQL:
+
+```bash
+docker run --rm --env DATABASE_URL --workdir /workspace/packages/database --entrypoint node flaming-darkness-bot:local node_modules/prisma/build/index.js migrate deploy --config prisma.config.ts
+docker run --rm --env DATABASE_URL --workdir /workspace/packages/database --entrypoint node flaming-darkness-bot:local node_modules/prisma/build/index.js migrate status --config prisma.config.ts
+```
+
+El servidor vuelve a llamar a `migrate deploy` al iniciarse incluso si se migró anticipadamente. Si trabajas desde un checkout de esa revisión, puedes utilizar igualmente `pnpm --filter @flaming-darkness/database prisma:migrate:deploy` y `pnpm --filter @flaming-darkness/database prisma:migrate:status`.
+
+### Importadores y verificaciones
+
+La importación del catálogo se ejecuta explícitamente desde el host una vez migrado PostgreSQL, con `DATABASE_URL` accesible al host y siguiendo [game-data-importer](../../tools/game-data-importer/README.md). Para la importación inicial se puede usar su revisión documentada:
+
+```bash
+pnpm build
+pnpm --filter @flaming-darkness/game-data-importer start import --revision d277a5cf8a76535f1dccadbf35b36350ae2665aa
+node tools/game-data-importer/dist/index.js export-assets > catalog-assets.json
+```
+
+La herramienta [asset-importer](../../tools/asset-importer/README.md) recibe el manifiesto y las credenciales S3 de un bucket preparado. Ejecuta `pnpm --filter @flaming-darkness/asset-importer cargo:run import --manifest <ruta-absoluta>` desde el host, según sus ejemplos de PowerShell y shell. El arranque del contenedor no invoca ninguno de los importadores.
+
+Desde la raíz, ejecuta las comprobaciones del empaquetado:
+
+```bash
+pnpm bot:docker:check
+pnpm bot:docker:smoke
+```
+
+La comprobación estática no contacta con el daemon. La prueba real necesita Docker Linux operativo y acceso a los registros de imágenes y dependencias, crea PostgreSQL 17 descartable en una red privada con credenciales sintéticas y publica la API solo en loopback. Comprueba migración previa al primer HTTP, fallos sin API, salud, puerto configurable, idempotencia, concurrencia, migración manual y resolución real de Prisma. Elimina exclusivamente los recursos temporales que crea. Las verificaciones ordinarias no requieren daemon ni servicios externos.
 
 ## Compile and run the project
 

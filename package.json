@@ -2,6 +2,8 @@
   "name": "flaming-darkness-bot",
   "private": true,
   "scripts": {
+    "bot:docker:check": "node --test tools/dev/backend-docker-config.test.mjs",
+    "bot:docker:smoke": "node --test tools/dev/backend-docker-smoke.test.mjs",
     "build": "turbo run build",
     "dev": "turbo run dev",
     "dev:infra:check": "node --test tools/dev/compose-config.test.mjs",

@@ -16,6 +16,8 @@
 | **Build** | `pnpm build` | Mandatory when applicable or before release |
 | **Configuración Compose** | `pnpm dev:infra:check` | Obligatoria para features de infraestructura Compose; sin daemon |
 | **Infraestructura real** | `pnpm dev:infra:smoke` | Obligatoria para features de infraestructura Compose; requiere servicios iniciados |
+| **Configuración de imagen backend** | `pnpm bot:docker:check` | Obligatoria para features de empaquetado Docker del backend; sin daemon |
+| **Imagen backend real** | `pnpm bot:docker:smoke` | Obligatoria para features de empaquetado Docker del backend; requiere daemon Linux y acceso a registros de imágenes/dependencias |
 
 ## Suites de pruebas
 
@@ -33,6 +35,12 @@ La suite `pnpm --filter @flaming-darkness/game-data-importer test:integration` s
 Para preparar la verificación real, ejecuta desde la raíz `docker compose up -d --wait` y `docker compose --profile test up -d --wait postgres-test`, y comprueba su disponibilidad según [README.md](../README.md). El smoke test espera de forma acotada a PostgreSQL y comprueba las credenciales por TCP a través de los nombres de servicio de Compose, no usando loopback del contenedor. La consola requiere una respuesta HTML exitosa en `http://127.0.0.1:9001/rustfs/console/auth/login/`; su endpoint de salud no sustituye al documento web. En las features de infraestructura Compose, ejecuta después de las comprobaciones específicas y del build las dos suites de integración de PostgreSQL secuencialmente con `TEST_DATABASE_URL=postgresql://prisma_test:prisma_test@127.0.0.1:55432/flaming_darkness_test`, según los ejemplos de PowerShell y shell del README raíz. No uses credenciales de producción. No sustituyas estas pruebas por una comprobación de sintaxis; si falta acceso al daemon o los servicios no funcionan, documenta el bloqueo.
 
 Para finalizar las comprobaciones, utiliza `docker compose stop postgres-test` y `docker compose rm -f postgres-test`. Para detener toda la infraestructura, `docker compose --profile test --profile tools down` conserva los volúmenes de desarrollo; añadir `--volumes` elimina deliberadamente esos datos y no debe formar parte de las verificaciones.
+
+### Imagen Docker del backend
+
+`pnpm bot:docker:check` comprueba los manifiestos, lockfile, Dockerfile, punto de entrada, exclusión de secretos, documentación y separación de los comandos ordinarios. `pnpm bot:docker:smoke` construye la imagen Linux sin credenciales de servicios, inspecciona el contenido y contexto con señuelos sintéticos, y ejecuta el backend real contra PostgreSQL 17 en una red de Docker aislada. Verifica consultas Prisma a las tablas del catálogo y gremio, migraciones automáticas en cada arranque, disponibilidad HTTP posterior al éxito de las migraciones, bloqueo durante una migración pendiente, fallo sin servidor, salud, puerto configurable, reinicio idempotente, concurrencia y migración manual utilizando la misma imagen. La suite elimina sus contenedores, etiquetas de imágenes y red temporal. No requiere iniciar los servicios de desarrollo ni usa sus datos o credenciales.
+
+En features de empaquetado Docker se ejecutan también las verificaciones ordinarias y, después de `pnpm build`, las dos integraciones PostgreSQL secuencialmente (bot primero, importador después), sobre el perfil dedicado `postgres-test` con `TEST_DATABASE_URL` explícita según el README raíz, independientemente de la base descartable que crea la suite Docker. Si alguna verificación real falla o no se dispone del daemon, registra el bloqueo.
 
 Las pruebas deben aislar los servicios externos mediante simulaciones cuando sea necesario y ejecutarse sin credenciales reales de Discord. Para verificar de nuevo las suites unitarias sin reutilizar la caché de Turborepo, ejecutar `pnpm test --force`.
 
