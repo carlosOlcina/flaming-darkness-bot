@@ -159,7 +159,7 @@
       "description": "Activar necord y discord.js en NestJS, establecer los puntos de entrada de las interacciones y limitar las operaciones al servidor de Flamming Darkness. Preparar una integración simulada para desarrollo y pruebas sin claves reales.",
       "sdd": true,
       "sdd_language": "es",
-      "status": "pending",
+      "status": "done",
       "acceptance_criteria": [
         "La aplicación NestJS inicia la API HTTP y la integración del bot con necord en el mismo backend al usar una configuración real válida.",
         "El identificador del servidor autorizado y el token del bot se suministran por variables de entorno, con ejemplos seguros y validación de configuración.",
