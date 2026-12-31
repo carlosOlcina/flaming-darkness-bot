@@ -11,7 +11,12 @@ describe('AppController (e2e)', () => {
   beforeEach(async () => {
     vi.stubEnv('DATABASE_URL', undefined);
     const moduleFixture: TestingModule = await Test.createTestingModule({
-      imports: [AppModule],
+      imports: [
+        AppModule.register({
+          mode: 'mock',
+          guildId: '123456789012345678',
+        }),
+      ],
     })
       .overrideProvider(PrismaService)
       .useValue({})
@@ -21,7 +26,7 @@ describe('AppController (e2e)', () => {
     await app.init();
   });
 
-  it('GET / works with isolated persistence', () => {
+  it('R3 GET / works with isolated persistence', () => {
     return request(app.getHttpServer())
       .get('/')
       .expect(200)

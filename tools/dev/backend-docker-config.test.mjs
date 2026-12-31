@@ -108,8 +108,15 @@ test("R4, R5: Docker context excludes local environment and generated artifacts"
   assert.doesNotMatch(ignore, /^!/m);
   assert.doesNotMatch(
     dockerfile,
-    /\b(?:DATABASE_URL|TEST_DATABASE_URL|DISCORD_CLIENT_SECRET|ASSET_S3_SECRET_ACCESS_KEY)\b/,
+    /\b(?:DATABASE_URL|TEST_DATABASE_URL|DISCORD_CLIENT_SECRET|DISCORD_BOT_TOKEN|ASSET_S3_SECRET_ACCESS_KEY)\b/,
   );
+});
+
+test("discord-bot-foundation R14, R17, R18: runtime defaults to production without a Discord token", () => {
+  assert.match(dockerfile, /^ENV NODE_ENV=production$/m);
+  assert.doesNotMatch(dockerfile, /\bDISCORD_BOT_TOKEN\b/);
+  assert.match(read("apps/bot/.env.example"), /^DISCORD_BOT_TOKEN=$/m);
+  assert.match(read("apps/bot/README.md"), /--env DISCORD_BOT_TOKEN/);
 });
 
 test("R6, R7, R11, R13, R16, R17: waits for successful migrate deploy before executing server", () => {

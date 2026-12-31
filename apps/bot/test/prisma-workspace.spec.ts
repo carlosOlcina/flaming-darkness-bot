@@ -56,7 +56,7 @@ interface TurboDevPlan {
 }
 
 describe('Prisma workspace', () => {
-  it('passes DATABASE_URL only to the backend development task in strict Turbo mode', () => {
+  it('R19 forwards Discord variables and DATABASE_URL only to bot development', () => {
     const workspaceRoot = join(botDirectory, '../..');
     const workspacePackage: unknown = JSON.parse(
       readFileSync(join(workspaceRoot, 'package.json'), 'utf8'),
@@ -72,6 +72,10 @@ describe('Prisma workspace', () => {
         env: {
           ...process.env,
           DATABASE_URL: 'postgresql://test:test@localhost/example',
+          NODE_ENV: 'development',
+          DISCORD_MODE: 'mock',
+          DISCORD_GUILD_ID: '123456789012345678',
+          DISCORD_BOT_TOKEN: 'synthetic-turbo-token',
         },
         encoding: 'utf8',
         timeout: 30000,
@@ -83,22 +87,39 @@ describe('Prisma workspace', () => {
       resolvedTaskDefinition: {
         cache: false,
         persistent: true,
-        passThroughEnv: ['DATABASE_URL'],
+        passThroughEnv: expect.arrayContaining([
+          'DATABASE_URL',
+          'DISCORD_MODE',
+          'DISCORD_GUILD_ID',
+          'DISCORD_BOT_TOKEN',
+          'NODE_ENV',
+        ]),
       },
       environmentVariables: {
-        passthrough: [expect.stringMatching(/^DATABASE_URL=/)],
+        passthrough: expect.arrayContaining([
+          expect.stringMatching(/^DATABASE_URL=/),
+          expect.stringMatching(/^DISCORD_MODE=/),
+          expect.stringMatching(/^DISCORD_GUILD_ID=/),
+          expect.stringMatching(/^DISCORD_BOT_TOKEN=/),
+          expect.stringMatching(/^NODE_ENV=/),
+        ]),
       },
     });
     const webTask = plan.tasks.find((task) => task.taskId === 'web#dev');
     expect(webTask).toMatchObject({
       resolvedTaskDefinition: { cache: false, persistent: true },
     });
-    expect(JSON.stringify(webTask?.environmentVariables)).not.toContain(
+    for (const name of [
       'DATABASE_URL',
-    );
-    expect(
-      JSON.stringify(plan.globalCacheInputs.environmentVariables),
-    ).not.toContain('DATABASE_URL');
+      'DISCORD_MODE',
+      'DISCORD_GUILD_ID',
+      'DISCORD_BOT_TOKEN',
+    ]) {
+      expect(JSON.stringify(webTask?.environmentVariables)).not.toContain(name);
+      expect(
+        JSON.stringify(plan.globalCacheInputs.environmentVariables),
+      ).not.toContain(name);
+    }
   }, 30000);
 
   it('generates the client without database credentials', () => {

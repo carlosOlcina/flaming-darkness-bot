@@ -25,10 +25,16 @@ describe('PostgreSQL integration', () => {
       const { PrismaService } = (await import(
         servicePath
       )) as typeof import('../src/prisma/prisma.service.js');
-      const context = await NestFactory.createApplicationContext(AppModule, {
-        logger: false,
-        abortOnError: false,
-      });
+      const context = await NestFactory.createApplicationContext(
+        AppModule.register({
+          mode: 'mock',
+          guildId: '123456789012345678',
+        }),
+        {
+          logger: false,
+          abortOnError: false,
+        },
+      );
       try {
         const service = context.get(PrismaService);
         expect(context.get(PrismaService)).toBe(service);

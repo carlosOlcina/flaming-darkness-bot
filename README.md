@@ -18,6 +18,8 @@ pnpm lint
 pnpm test
 ```
 
+Para desarrollar el bot sin credenciales de Discord, copia `apps/bot/.env.example` a `apps/bot/.env`, configura la URL privada de PostgreSQL local y conserva `NODE_ENV=development` y `DISCORD_MODE=mock`. Consulta la [configuración de Discord](apps/bot/README.md#integración-de-discord) y los ejemplos de diagnóstico del bot.
+
 ## Imagen Docker del backend
 
 Desde la raíz, construye la imagen Linux de `apps/bot` con Docker Desktop o Docker Engine. El Dockerfile fija Node.js 24.14.0 (digest `sha256:d8e448a56fc63242f70026718378bd4b00f8c82e78d20eefb199224a4d8e33d8`), utiliza pnpm 12.16.1 y el lockfile congelado. La construcción genera Prisma y compila NestJS sin necesitar credenciales ni PostgreSQL. El frontend se despliega por separado.
@@ -26,11 +28,13 @@ Desde la raíz, construye la imagen Linux de `apps/bot` con Docker Desktop o Doc
 docker build --target runtime -f apps/bot/Dockerfile -t flaming-darkness-bot:local .
 ```
 
-Define `DATABASE_URL` en el entorno del proceso que ejecuta Docker mediante el gestor de secretos del despliegue. El destino debe ser accesible desde el contenedor. La misma imagen ejecuta `prisma migrate deploy` automáticamente en cada arranque, espera su éxito y después inicia la API HTTP. Si la configuración o migración falla, el contenedor finaliza con un código de error.
+Define `DATABASE_URL`, `DISCORD_GUILD_ID` y `DISCORD_BOT_TOKEN` en el entorno del proceso que ejecuta Docker mediante el gestor de secretos del despliegue. El destino PostgreSQL debe ser accesible desde el contenedor. El modo predeterminado es `DISCORD_MODE=real`. La imagen ejecuta `prisma migrate deploy` automáticamente, espera su éxito y conecta el bot a Discord antes de publicar la API HTTP. Si la configuración, migración o autenticación falla, el contenedor finaliza con un código de error.
 
 ```bash
-docker run --rm --env DATABASE_URL -p 127.0.0.1:3000:3000 flaming-darkness-bot:local
+docker run --rm --env DATABASE_URL --env DISCORD_GUILD_ID --env DISCORD_BOT_TOKEN -p 127.0.0.1:3000:3000 flaming-darkness-bot:local
 ```
+
+En un entorno de desarrollo aislado también se puede arrancar con `--env NODE_ENV=development --env DISCORD_MODE=mock --env DISCORD_GUILD_ID=123456789012345678` y sin token. Consulta los ejemplos de Docker del backend.
 
 Puedes ejecutar manualmente las migraciones o consultar `migrate status` con la misma imagen antes del despliegue, por ejemplo:
 

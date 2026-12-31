@@ -35,7 +35,7 @@ $ pnpm install
 
 Desde la raíz del monorepo, inicia la infraestructura de desarrollo con `docker compose up -d --wait` según el [README raíz](../../README.md), copia `apps/bot/.env.example` a `apps/bot/.env` y configura `DATABASE_URL`. En Windows PowerShell, usa `Copy-Item apps/bot/.env.example apps/bot/.env`; en shell, `cp apps/bot/.env.example apps/bot/.env`. La conexión local predeterminada es `postgresql://flaming_darkness_dev:flaming_darkness_dev@127.0.0.1:5432/flaming_darkness_dev`; si modificas las credenciales locales de Compose, adapta esta URL. Los valores del entorno del proceso prevalecen sobre `.env`. En despliegues, suministra la URL privada mediante el gestor de configuración, incluyendo las opciones SSL que requiera PostgreSQL.
 
-Al ejecutar `pnpm dev` desde la raíz, Turborepo entrega `DATABASE_URL` del entorno al backend de desarrollo de forma exclusiva.
+Al ejecutar `pnpm dev` desde la raíz, Turborepo entrega `DATABASE_URL` y las variables privadas `DISCORD_MODE`, `DISCORD_GUILD_ID` y `DISCORD_BOT_TOKEN` del entorno al backend de desarrollo de forma exclusiva.
 
 El backend consume @flaming-darkness/database y comprueba la conexión al iniciar. El paquete centraliza Prisma; los comandos del bot delegan en ese paquete. Ante una URL incorrecta o una base inaccesible, el arranque falla. La instalación y los comandos habituales de compilación y pruebas generan el cliente sin conectarse a la base. Si se edita el esquema, regenera el cliente antes de invocar directamente TypeScript.
 
@@ -62,6 +62,31 @@ pnpm --filter bot prisma:migrate:status
 
 El despliegue no requiere base sombra. El segundo comando comprueba el historial de migraciones. Cuando se ejecuta directamente desde el host, se deben migrar las tablas antes de iniciar el backend. La imagen Docker automatiza este paso.
 
+## Integración de Discord
+
+El backend integra el cliente Discord mediante Necord en el mismo proceso NestJS que HTTP. Configura las variables siguientes en el entorno privado de `apps/bot` (o en su `.env` local, excluido del repositorio).
+
+| Variable | Configuración |
+| --- | --- |
+| `DISCORD_MODE` | `real` por defecto o `mock` explícito. |
+| `DISCORD_GUILD_ID` | Identificador decimal del servidor autorizado. Obligatorio en ambos modos. |
+| `DISCORD_BOT_TOKEN` | Token privado requerido en modo real. El modo mock no lo utiliza. |
+| `NODE_ENV` | `mock` solo se admite en `development` o `test`. |
+
+Para la integración real, crea o abre la aplicación del bot en el portal de desarrolladores de Discord, obtén su token privado y copia el identificador de Flamming Darkness. Invita al bot únicamente a dicho servidor mediante los ámbitos `bot` y `applications.commands`, sin permisos privilegiados. Suministra las variables mediante el gestor privado de configuración, fija `DISCORD_MODE=real` y ejecuta `pnpm --filter bot start` (o `pnpm dev` desde la raíz en desarrollo). El comando privado `/ping` responde `Pong!` dentro del servidor autorizado. El registro de comandos queda limitado a ese servidor y las interacciones ajenas o en mensajes directos se rechazan.
+
+Para el desarrollo local sin Discord, usa la plantilla `apps/bot/.env.example`, configura `DATABASE_URL` y conserva `NODE_ENV=development`, `DISCORD_MODE=mock`, `DISCORD_GUILD_ID=123456789012345678` y el token vacío. Ejecuta `pnpm dev` desde la raíz. Con el backend disponible en localhost, el recorrido de diagnóstico se simula mediante HTTP.
+
+```powershell
+Invoke-RestMethod -Method Post -Uri http://127.0.0.1:3000/discord/mock/interactions -ContentType 'application/json' -Body '{"command":"ping","guildId":"123456789012345678"}'
+```
+
+```bash
+curl --fail-with-body --json '{"command":"ping","guildId":"123456789012345678"}' http://127.0.0.1:3000/discord/mock/interactions
+```
+
+La respuesta HTTP 200 es `{"status":"ok","content":"Pong!","ephemeral":true}`. Otro servidor o `guildId: null` devuelve HTTP 403. Un cuerpo malformado devuelve HTTP 400. La ruta solo existe en modo simulado, que está prohibido en producción. Las pruebas ordinarias usan valores sintéticos y conexiones de Discord controladas.
+
 ## Imagen Docker del backend
 
 Desde la raíz del monorepo:
@@ -79,21 +104,22 @@ La imagen utiliza Node.js 24.14.0 Bookworm slim (`sha256:d8e448a56fc63242f700267
 | `DATABASE_URL` | Obligatoria. URL privada `postgresql://` o `postgres://`, codificando caracteres reservados e incluyendo las opciones TLS del proveedor. Debe estar disponible tanto para Prisma CLI como para NestJS. |
 | `NODE_ENV` | `production` por defecto. |
 | `PORT` | Puerto TCP interno del servidor, 3000 por defecto. |
-| `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET` | Credenciales privadas reservadas para la futura integración de Discord. El arranque actual no las requiere. |
+| `DISCORD_MODE`, `DISCORD_GUILD_ID`, `DISCORD_BOT_TOKEN` | Modo real por defecto, servidor autorizado y token privado obligatorio en modo real. Consulta la integración de Discord. |
+| `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET` | Credenciales privadas reservadas para OAuth2. El arranque actual no las requiere. |
 
 Los secretos se suministran en tiempo de ejecución a través del entorno, mediante la configuración privada del orquestador o del proceso que invoca Docker. La API y la CLI reciben la misma URL. Los archivos `.env`, incluidas sus plantillas, las claves locales y los artefactos del host se excluyen del contexto de construcción.
 
-Para un PostgreSQL externo accesible desde el contenedor, configura `DATABASE_URL` en el entorno e inicia la imagen:
+Para un PostgreSQL externo accesible desde el contenedor y Discord real, configura `DATABASE_URL`, `DISCORD_GUILD_ID` y `DISCORD_BOT_TOKEN` mediante el entorno privado e inicia la imagen desde PowerShell o shell:
 
 ```bash
-docker run --rm --env DATABASE_URL -p 127.0.0.1:3000:3000 flaming-darkness-bot:local
+docker run --rm --env DATABASE_URL --env DISCORD_GUILD_ID --env DISCORD_BOT_TOKEN -p 127.0.0.1:3000:3000 flaming-darkness-bot:local
 ```
 
 En desarrollo, con el PostgreSQL de Compose, inicia desde la raíz `docker compose up -d --wait postgres`. El contenedor debe compartir la red de Compose y utilizar el nombre del servicio `postgres`, pues `127.0.0.1` dentro del contenedor apunta a sí mismo. Si utilizas un nombre de proyecto Compose personalizado, adapta el nombre de red `flaming-darkness-bot_default`. Ejemplo con credenciales exclusivamente locales en PowerShell:
 
 ```powershell
 $env:DATABASE_URL = 'postgresql://flaming_darkness_dev:flaming_darkness_dev@postgres:5432/flaming_darkness_dev'
-docker run --rm --network flaming-darkness-bot_default --env DATABASE_URL -p 127.0.0.1:3000:3000 flaming-darkness-bot:local
+docker run --rm --network flaming-darkness-bot_default --env DATABASE_URL --env NODE_ENV=development --env DISCORD_MODE=mock --env DISCORD_GUILD_ID=123456789012345678 -p 127.0.0.1:3000:3000 flaming-darkness-bot:local
 Remove-Item Env:DATABASE_URL
 ```
 
@@ -101,7 +127,7 @@ En shell:
 
 ```bash
 export DATABASE_URL='postgresql://flaming_darkness_dev:flaming_darkness_dev@postgres:5432/flaming_darkness_dev'
-docker run --rm --network flaming-darkness-bot_default --env DATABASE_URL -p 127.0.0.1:3000:3000 flaming-darkness-bot:local
+docker run --rm --network flaming-darkness-bot_default --env DATABASE_URL --env NODE_ENV=development --env DISCORD_MODE=mock --env DISCORD_GUILD_ID=123456789012345678 -p 127.0.0.1:3000:3000 flaming-darkness-bot:local
 unset DATABASE_URL
 ```
 
