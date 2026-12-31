@@ -144,7 +144,7 @@
       "description": "Empaquetar apps/bot y sus dependencias del monorepo en una imagen Docker lista para el despliegue conjunto de la API NestJS y el bot de Discord, conectada a la base de datos gestionada.",
       "sdd": true,
       "sdd_language": "es",
-      "status": "pending",
+      "status": "done",
       "acceptance_criteria": [
         "La imagen se construye de forma reproducible desde el monorepo, incluye el código compilado y el cliente de Prisma generado, y arranca el proceso del backend.",
         "El contenedor recibe su configuración y secretos mediante variables de entorno en tiempo de ejecución, sin incluir archivos .env ni credenciales en la imagen.",

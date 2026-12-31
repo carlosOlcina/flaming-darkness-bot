@@ -18,6 +18,37 @@ pnpm lint
 pnpm test
 ```
 
+## Imagen Docker del backend
+
+Desde la raíz, construye la imagen Linux de `apps/bot` con Docker Desktop o Docker Engine. El Dockerfile fija Node.js 24.14.0 (digest `sha256:d8e448a56fc63242f70026718378bd4b00f8c82e78d20eefb199224a4d8e33d8`), utiliza pnpm 12.16.1 y el lockfile congelado. La construcción genera Prisma y compila NestJS sin necesitar credenciales ni PostgreSQL. El frontend se despliega por separado.
+
+```bash
+docker build --target runtime -f apps/bot/Dockerfile -t flaming-darkness-bot:local .
+```
+
+Define `DATABASE_URL` en el entorno del proceso que ejecuta Docker mediante el gestor de secretos del despliegue. El destino debe ser accesible desde el contenedor. La misma imagen ejecuta `prisma migrate deploy` automáticamente en cada arranque, espera su éxito y después inicia la API HTTP. Si la configuración o migración falla, el contenedor finaliza con un código de error.
+
+```bash
+docker run --rm --env DATABASE_URL -p 127.0.0.1:3000:3000 flaming-darkness-bot:local
+```
+
+Puedes ejecutar manualmente las migraciones o consultar `migrate status` con la misma imagen antes del despliegue, por ejemplo:
+
+```bash
+docker run --rm --env DATABASE_URL --workdir /workspace/packages/database --entrypoint node flaming-darkness-bot:local node_modules/prisma/build/index.js migrate deploy --config prisma.config.ts
+```
+
+El [README del bot](apps/bot/README.md#imagen-docker-del-backend) describe la conexión de desarrollo con PostgreSQL en Docker, la configuración para PowerShell y shell, el puerto interno opcional `PORT`, el bloqueo consultivo, los permisos de migración, las condiciones de reintento y el diagnóstico. Los importadores de [datos de Albion](tools/game-data-importer/README.md) (`game-data-importer`) y [assets](tools/asset-importer/README.md) (`asset-importer`) se ejecutan independientemente desde un checkout tras migrar la base.
+
+Verificación específica del empaquetado:
+
+```bash
+pnpm bot:docker:check
+pnpm bot:docker:smoke
+```
+
+La primera suite no necesita daemon. La segunda crea y retira sus imágenes etiquetadas, red privada y PostgreSQL descartable, y comprueba el arranque real, las migraciones, la salud HTTP y la concurrencia. Consulta [docs/verification.md](docs/verification.md) para el procedimiento completo de integración.
+
 ## Infraestructura local de desarrollo
 
 Desde la raíz, con Docker y Docker Compose disponibles, inicia PostgreSQL 17 y RustFS (almacenamiento compatible con S3). No se necesita una cuenta ni credenciales de un proveedor cloud. Las aplicaciones y las herramientas siguen ejecutándose en el host, no dentro de Compose.
@@ -50,7 +81,7 @@ Configura `DATABASE_URL` por separado en `apps/bot/.env` (a partir de su propio 
 postgresql://flaming_darkness_dev:flaming_darkness_dev@127.0.0.1:5432/flaming_darkness_dev
 ```
 
-Si personalizas el usuario, contraseña o nombre de base de datos, adapta también la URL y el comando `pg_isready`; codifica los caracteres reservados de las credenciales en la URL. El `.env` raíz de Compose no sustituye al del bot. Las migraciones se ejecutan explícitamente según el [README del bot](apps/bot/README.md).
+Si personalizas el usuario, contraseña o nombre de base de datos, adapta también la URL y el comando `pg_isready`; codifica los caracteres reservados de las credenciales en la URL. El `.env` raíz de Compose no sustituye al del bot. Al ejecutar el backend desde el host, las migraciones se ejecutan explícitamente según el [README del bot](apps/bot/README.md). La imagen Docker las ejecuta durante su arranque.
 
 La consola de RustFS acepta `DEV_S3_ACCESS_KEY` y `DEV_S3_SECRET_KEY` de desarrollo. Abre la ruta de consola indicada en la tabla, no la raíz del listener. La [documentación oficial de RustFS](https://docs.rustfs.com/en/operations/status-check) describe el prefijo `/rustfs/console/` y distingue la consola web de su endpoint de salud. Para un cliente S3 desde el host usa esas mismas credenciales, el endpoint `http://127.0.0.1:9000`, región de firma `us-east-1` y direccionamiento por ruta (`path-style`). La región forma parte del protocolo de firma, no indica ningún proveedor de alojamiento.
 
