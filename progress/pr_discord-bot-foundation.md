@@ -1,17 +1,11 @@
 # PR — Integración base del bot con Discord y el gremio
 
 - **Feature:** `discord-bot-foundation`
-- **Estado de publicación:** `blocked` (apertura de PR pendiente).
+- **Estado SDD:** `done`
 - **Rama:** `feat/discord-bot-foundation`
-- **Base de la rama:** `feat/backend-docker` (`fc258f2`)
-- **Base prevista de la PR:** `main` (`14a6b9b`)
+- **Base:** `main` (`d4e3d83`)
+- **PR:** [#12 — feat(bot): integra Discord y limita interacciones al gremio](https://github.com/carlosOlcina/flaming-darkness-bot/pull/12)
 - **Veredicto:** `APPROVED` y aceptación humana final registrada.
-
-## Bloqueo
-
-La consulta remota del 2026-12-31 confirma que [la PR #11 del backend Docker](https://github.com/carlosOlcina/flaming-darkness-bot/pull/11) sigue `OPEN`, sin commit de integración. `origin/main` permanece en `14a6b9b`. La implementación aprobada depende de los archivos Docker de la rama `feat/backend-docker` (`fc258f2`), incluidos sus smoke tests modificados por esta feature. Una PR contra `main` en esta situación abarcaría dos features y los cambios de la PR anterior.
-
-Se creó la rama propia con commits exclusivos de esta feature sobre el tip aprobado de la rama previa. Puede reaplicarse sobre `main` tras integrar la PR #11, conservando la separación. No se ha abierto una PR nueva.
 
 ## Commits
 
@@ -20,8 +14,15 @@ Se creó la rama propia con commits exclusivos de esta feature sobre el tip apro
 | `57172f0` | `docs(sdd): registra la especificación de integración con Discord` | Especificación aprobada con requisitos, diseño y tareas. |
 | `3dc9a7d` | `feat(bot): integra Discord y limita interacciones al gremio` | Integración real y simulada, configuración, protección de secretos, documentación y pruebas. |
 | `d4302b5` | `docs(progress): registra el cierre aprobado de Discord` | Estado y registros de implementación, revisión y aceptación. |
+| `a08026a` | `docs(progress): registra el bloqueo de la PR de Discord` | Publicación de la rama y registro del bloqueo inicial. |
 
-Este registro se incorpora como cuarto commit `docs(progress): registra el bloqueo de la PR de Discord`.
+Este registro se actualiza mediante el commit `docs(progress): registra la PR de Discord`.
+
+## Publicación
+
+La apertura inicial quedó pendiente porque [la PR #11 del backend Docker](https://github.com/carlosOlcina/flaming-darkness-bot/pull/11) seguía abierta y la implementación aprobada depende de su empaquetado. Se publicó la rama propia con commits exclusivos sobre `feat/backend-docker` (`fc258f2`).
+
+Con autorización expresa del usuario, la PR #11 se integró mediante un merge commit (`d4e3d83`) tras confirmar su estado `CLEAN` y `MERGEABLE`, sin comprobaciones pendientes. Se conservó su historial y se actualizó `main` local por avance rápido. El árbol de `main` resultó idéntico al de la base original `fc258f2`. Se comprobó que la nueva PR incluye únicamente los cambios de esta feature, sin necesidad de reescribir commits o alterar el código aprobado.
 
 ## Verificación
 
