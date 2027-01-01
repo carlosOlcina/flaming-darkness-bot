@@ -171,17 +171,19 @@
     {
       "name": "discord-oauth-access-control",
       "title": "Autenticación Discord OAuth2 y permisos del gremio",
-      "description": "Desarrollar la autenticación HTTP mediante Discord OAuth2 y comprobar de forma centralizada la pertenencia al gremio y los permisos de administración. La integración deberá contar con datos simulados utilizables en desarrollo.",
+      "description": "Desarrollar la autenticación HTTP mediante Discord OAuth2 para todos los miembros del gremio, con access token de dos horas y refresh token de un mes. Centralizar la autorización del rol Maestro de gremio configurado por ID obligatorio en el entorno. Proporcionar una política JSON inicial y su configuración persistente para el futuro dashboard, sin asignar todavía capacidades granulares a otros roles. La integración deberá contar con datos simulados utilizables en desarrollo.",
       "sdd": true,
       "sdd_language": "es",
-      "status": "pending",
+      "status": "done",
       "acceptance_criteria": [
         "La API permite iniciar sesión con Discord OAuth2, completar el retorno de OAuth, consultar la identidad autenticada y cerrar la sesión mediante un mecanismo seguro definido en la spec.",
         "DISCORD_CLIENT_ID y DISCORD_CLIENT_SECRET se leen de la configuración privada del backend; las URLs y la integración entre el frontend en Vercel y el backend se documentan.",
-        "La autorización verifica la pertenencia al servidor de Flamming Darkness y los permisos de administradores y miembros, usando la regla de permisos de Discord acordada en la spec.",
+        "Todos los miembros del servidor configurado pueden iniciar sesión. La administración global corresponde exclusivamente al rol Maestro de gremio leído de DISCORD_ADMIN_ROLE_ID, obligatorio en ambos modos. Los permisos granulares de otros roles quedan pendientes de definición.",
         "Los endpoints de administración rechazan a usuarios no autenticados, externos al gremio o sin permiso, con comprobación en el servidor.",
         "El modo de desarrollo permite simular administradores, miembros y respuestas de error de Discord sin credenciales reales, y se verifica que ese modo no puede habilitarse en producción.",
-        "Las pruebas unitarias y E2E cubren inicio de sesión, sesión inválida y autorización de los distintos tipos de usuario."
+        "Las pruebas unitarias y E2E cubren inicio de sesión, sesión inválida y autorización de los distintos tipos de usuario.",
+        "Los tokens de aplicación utilizan sesiones revocables persistentes, access token de dos horas y refresh token rotatorio con expiración absoluta de un mes (30 días desde el inicio).",
+        "Una política de permisos por defecto en JSON, con catálogo granular inicialmente vacío, y una API de configuración persistente protegida y con control de concurrencia permiten integrar la edición de permisos desde el futuro dashboard. El rol administrador global permanece fijo por entorno."
       ]
     },
     {
