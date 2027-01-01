@@ -28,17 +28,20 @@ const password = `synthetic-${randomUUID()}`;
 const deniedUser = "backend_denied_user";
 const deniedPassword = `synthetic-${randomUUID()}`;
 const syntheticDiscordToken = `synthetic-bot-token-${randomUUID()}`;
+const syntheticOAuthSecret = `synthetic-oauth-secret-${randomUUID()}`;
 const discordGuildId = "123456789012345678";
+const discordAdminRoleId = "123456789012345679";
 const migrations = [
   "20261223000000_albion_catalog",
   "20261230000000_guild_domain",
+  "20261231000000_discord_oauth_access_control",
 ];
 const containers = new Set();
 const images = new Set();
 const environment = Object.fromEntries(
   Object.entries(process.env).filter(
     ([name]) =>
-      !/^(?:DATABASE_URL$|TEST_DATABASE_URL$|DISCORD_|AWS_|ASSET_S3_|DEV_S3_|DEV_POSTGRES_|POSTGRES_|PGPASSWORD$)/i.test(
+      !/^(?:DATABASE_URL$|TEST_DATABASE_URL$|DISCORD_|WEB_ORIGIN$|AWS_|ASSET_S3_|DEV_S3_|DEV_POSTGRES_|POSTGRES_|PGPASSWORD$)/i.test(
         name,
       ),
   ),
@@ -162,8 +165,13 @@ async function serverOptions(
   databaseUrl,
   internalPort = 3000,
   nodeEnv = "test",
+  adminRoleId = discordAdminRoleId,
 ) {
   const port = await freePort();
+  const webOrigin =
+    nodeEnv === "production"
+      ? "https://web.example.invalid"
+      : `http://127.0.0.1:${port}`;
   const options = [
     "--network",
     network,
@@ -175,7 +183,11 @@ async function serverOptions(
     "DISCORD_MODE=mock",
     "--env",
     `DISCORD_GUILD_ID=${discordGuildId}`,
+    "--env",
+    `WEB_ORIGIN=${webOrigin}`,
   ];
+  if (adminRoleId !== null)
+    options.push("--env", `DISCORD_ADMIN_ROLE_ID=${adminRoleId}`);
   if (databaseUrl !== undefined)
     options.push("--env", `DATABASE_URL=${databaseUrl}`);
   if (internalPort !== 3000) options.push("--env", `PORT=${internalPort}`);
@@ -187,12 +199,14 @@ async function startServer(
   databaseUrl,
   internalPort = 3000,
   nodeEnv = "test",
+  adminRoleId = discordAdminRoleId,
 ) {
   const name = `${runId}-${suffix}`;
   const { port, options } = await serverOptions(
     databaseUrl,
     internalPort,
     nodeEnv,
+    adminRoleId,
   );
   run(name, options, image);
   return { name, port };
@@ -269,6 +283,7 @@ function verifyContext() {
     "apps/bot/.env",
     "apps/bot/.env.example",
     "packages/database/.env.local",
+    "packages/contracts/.env",
     ".aws/credentials",
     "nested/.ssh/id_rsa",
     "nested/credentials.key",
@@ -292,7 +307,7 @@ function verifyContext() {
       mkdirSync(dirname(path), { recursive: true });
       writeFileSync(
         path,
-        `${marker}\nDISCORD_BOT_TOKEN=${syntheticDiscordToken}\n`,
+        `${marker}\nDISCORD_BOT_TOKEN=${syntheticDiscordToken}\nDISCORD_CLIENT_SECRET=${syntheticOAuthSecret}\n`,
       );
     }
     writeFileSync(
@@ -310,7 +325,9 @@ function verifyContext() {
     const archive = docker(["cp", `${probe}:/context`, "-"]).stdout;
     assert.ok(archive.includes("public.txt") && archive.includes("allowed"));
     assert.ok(
-      !archive.includes(marker) && !archive.includes(syntheticDiscordToken),
+      !archive.includes(marker) &&
+        !archive.includes(syntheticDiscordToken) &&
+        !archive.includes(syntheticOAuthSecret),
       "A synthetic secret entered the Docker context",
     );
     for (const file of files)
@@ -340,7 +357,7 @@ function verifyImage() {
   assert.ok(
     config.Env.every(
       (value) =>
-        !/^(?:DATABASE_URL|TEST_DATABASE_URL|DISCORD_CLIENT_SECRET|DISCORD_BOT_TOKEN|ASSET_S3_SECRET_ACCESS_KEY)=/.test(
+        !/^(?:DATABASE_URL|TEST_DATABASE_URL|DISCORD_CLIENT_SECRET|DISCORD_BOT_TOKEN|DISCORD_CLIENT_ID|DISCORD_ADMIN_ROLE_ID|WEB_ORIGIN|ASSET_S3_SECRET_ACCESS_KEY)=/.test(
           value,
         ),
     ),
@@ -349,20 +366,22 @@ function verifyImage() {
   assert.ok(
     !imageHistory.includes(password) &&
       !imageHistory.includes(deniedPassword) &&
-      !imageHistory.includes(syntheticDiscordToken),
+      !imageHistory.includes(syntheticDiscordToken) &&
+      !imageHistory.includes(syntheticOAuthSecret),
   );
 
   const script = `import assert from 'node:assert/strict';
     import { existsSync } from 'node:fs';
     import { createRequire } from 'node:module';
     import { PrismaClient, createPrismaAdapter } from '@flaming-darkness/database';
+    import '@flaming-darkness/contracts';
     assert.equal(process.platform, 'linux');
     assert.match(process.version, /^v24\\./);
     assert.ok(process.getuid() > 0);
     assert.equal(typeof PrismaClient, 'function');
     assert.equal(typeof createPrismaAdapter, 'function');
-    for (const path of ['dist/main.js', '../../packages/database/dist/index.js', '../../packages/database/prisma.config.ts', '../../packages/database/prisma/schema.prisma', '../../packages/database/prisma/migrations/20261223000000_albion_catalog/migration.sql', '../../packages/database/prisma/migrations/20261230000000_guild_domain/migration.sql']) assert.ok(existsSync(path), path);
-    for (const path of ['../../apps/web', '../../tools', '../../apps/bot/src', '../../packages/database/src', '.env', '.env.example', '../../.env', '../../.aws', '../../packages/database/.env']) assert.ok(!existsSync(path), path);
+    for (const path of ['dist/main.js', 'dist/auth/default-guild-permissions.json', '../../packages/contracts/dist/index.js', '../../packages/database/dist/index.js', '../../packages/database/prisma.config.ts', '../../packages/database/prisma/schema.prisma', '../../packages/database/prisma/migrations/20261223000000_albion_catalog/migration.sql', '../../packages/database/prisma/migrations/20261230000000_guild_domain/migration.sql', '../../packages/database/prisma/migrations/20261231000000_discord_oauth_access_control/migration.sql']) assert.ok(existsSync(path), path);
+    for (const path of ['../../apps/web', '../../tools', '../../apps/bot/src', '../../packages/database/src', '../../packages/contracts/src', '.env', '.env.example', '../../.env', '../../.aws', '../../packages/database/.env', '../../packages/contracts/.env']) assert.ok(!existsSync(path), path);
     const req = createRequire(import.meta.url);
     for (const name of ['@nestjs/cli', 'vitest']) assert.throws(() => req.resolve(name), { code: 'MODULE_NOT_FOUND' });
     const dbRequire = createRequire('/workspace/packages/database/package.json');
@@ -703,7 +722,7 @@ test(
       });
 
       await t.test(
-        "discord-bot-foundation R13, R14: mock starts without token only outside production",
+        "discord-bot-foundation R13, R14 and discord-oauth-access-control R29, R30, R34: mock starts without token only outside production",
         async () => {
           const mockResponse = await fetch(
             `http://127.0.0.1:${server.port}/discord/mock/interactions`,
@@ -731,6 +750,25 @@ test(
               "production",
             ),
             /DISCORD_MODE=mock requires NODE_ENV=development or test/,
+          );
+        },
+      );
+
+      await t.test(
+        "discord-oauth-access-control R1, R15, R34: mandatory admin role and protected auth routes in runtime",
+        async () => {
+          const response = await fetch(
+            `http://127.0.0.1:${server.port}/api/auth/me`,
+            { signal: AbortSignal.timeout(3000) },
+          );
+          assert.equal(response.status, 401);
+          assert.deepEqual(await response.json(), {
+            statusCode: 401,
+            code: "UNAUTHENTICATED",
+          });
+          await waitFailed(
+            await startServer("missing-admin-role", url(), 3000, "test", null),
+            /DISCORD_ADMIN_ROLE_ID/,
           );
         },
       );

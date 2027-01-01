@@ -35,7 +35,7 @@ $ pnpm install
 
 Desde la raíz del monorepo, inicia la infraestructura de desarrollo con `docker compose up -d --wait` según el [README raíz](../../README.md), copia `apps/bot/.env.example` a `apps/bot/.env` y configura `DATABASE_URL`. En Windows PowerShell, usa `Copy-Item apps/bot/.env.example apps/bot/.env`; en shell, `cp apps/bot/.env.example apps/bot/.env`. La conexión local predeterminada es `postgresql://flaming_darkness_dev:flaming_darkness_dev@127.0.0.1:5432/flaming_darkness_dev`; si modificas las credenciales locales de Compose, adapta esta URL. Los valores del entorno del proceso prevalecen sobre `.env`. En despliegues, suministra la URL privada mediante el gestor de configuración, incluyendo las opciones SSL que requiera PostgreSQL.
 
-Al ejecutar `pnpm dev` desde la raíz, Turborepo entrega `DATABASE_URL` y las variables privadas `DISCORD_MODE`, `DISCORD_GUILD_ID` y `DISCORD_BOT_TOKEN` del entorno al backend de desarrollo de forma exclusiva.
+Al ejecutar `pnpm dev` desde la raíz, Turborepo entrega `DATABASE_URL`, `DISCORD_MODE`, `DISCORD_GUILD_ID`, `DISCORD_ADMIN_ROLE_ID`, `DISCORD_BOT_TOKEN`, `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET` y `WEB_ORIGIN` del entorno exclusivamente a la tarea de desarrollo del backend.
 
 El backend consume @flaming-darkness/database y comprueba la conexión al iniciar. El paquete centraliza Prisma; los comandos del bot delegan en ese paquete. Ante una URL incorrecta o una base inaccesible, el arranque falla. La instalación y los comandos habituales de compilación y pruebas generan el cliente sin conectarse a la base. Si se edita el esquema, regenera el cliente antes de invocar directamente TypeScript.
 
@@ -70,12 +70,16 @@ El backend integra el cliente Discord mediante Necord en el mismo proceso NestJS
 | --- | --- |
 | `DISCORD_MODE` | `real` por defecto o `mock` explícito. |
 | `DISCORD_GUILD_ID` | Identificador decimal del servidor autorizado. Obligatorio en ambos modos. |
+| `DISCORD_ADMIN_ROLE_ID` | Identificador decimal del rol Maestro de gremio. Obligatorio en ambos modos y distinto del identificador del servidor. |
 | `DISCORD_BOT_TOKEN` | Token privado requerido en modo real. El modo mock no lo utiliza. |
+| `DISCORD_CLIENT_ID` | Identificador de la aplicación Discord. Obligatorio en modo real. |
+| `DISCORD_CLIENT_SECRET` | Secreto OAuth2 de la aplicación Discord, obligatorio en modo real. |
+| `WEB_ORIGIN` | Origen público fijo del dashboard (sin barra final, ruta, parámetros ni fragmento). Obligatorio en ambos modos. HTTPS obligatorio, salvo HTTP local en `development` o `test`. |
 | `NODE_ENV` | `mock` solo se admite en `development` o `test`. |
 
 Para la integración real, crea o abre la aplicación del bot en el portal de desarrolladores de Discord, obtén su token privado y copia el identificador de Flamming Darkness. Invita al bot únicamente a dicho servidor mediante los ámbitos `bot` y `applications.commands`, sin permisos privilegiados. Suministra las variables mediante el gestor privado de configuración, fija `DISCORD_MODE=real` y ejecuta `pnpm --filter bot start` (o `pnpm dev` desde la raíz en desarrollo). El comando privado `/ping` responde `Pong!` dentro del servidor autorizado. El registro de comandos queda limitado a ese servidor y las interacciones ajenas o en mensajes directos se rechazan.
 
-Para el desarrollo local sin Discord, usa la plantilla `apps/bot/.env.example`, configura `DATABASE_URL` y conserva `NODE_ENV=development`, `DISCORD_MODE=mock`, `DISCORD_GUILD_ID=123456789012345678` y el token vacío. Ejecuta `pnpm dev` desde la raíz. Con el backend disponible en localhost, el recorrido de diagnóstico se simula mediante HTTP.
+Para el desarrollo local sin Discord, usa la plantilla `apps/bot/.env.example`, configura `DATABASE_URL` y conserva `NODE_ENV=development`, `DISCORD_MODE=mock`, `DISCORD_GUILD_ID=123456789012345678`, `DISCORD_ADMIN_ROLE_ID=123456789012345679` y `WEB_ORIGIN=http://127.0.0.1:5173`, con las credenciales de Discord vacías. Ejecuta `pnpm dev` desde la raíz. Con el backend disponible en localhost, el recorrido de diagnóstico se simula mediante HTTP.
 
 ```powershell
 Invoke-RestMethod -Method Post -Uri http://127.0.0.1:3000/discord/mock/interactions -ContentType 'application/json' -Body '{"command":"ping","guildId":"123456789012345678"}'
@@ -86,6 +90,61 @@ curl --fail-with-body --json '{"command":"ping","guildId":"123456789012345678"}'
 ```
 
 La respuesta HTTP 200 es `{"status":"ok","content":"Pong!","ephemeral":true}`. Otro servidor o `guildId: null` devuelve HTTP 403. Un cuerpo malformado devuelve HTTP 400. La ruta solo existe en modo simulado, que está prohibido en producción. Las pruebas ordinarias usan valores sintéticos y conexiones de Discord controladas.
+
+## Autenticación web con Discord OAuth2
+
+En [Discord Developer Portal](https://discord.com/developers/applications), abre la aplicación que utiliza el bot. Copia el ID de la aplicación para `DISCORD_CLIENT_ID` y su secreto OAuth2 para `DISCORD_CLIENT_SECRET`. Habilita el modo desarrollador en Discord para copiar el ID del rol Maestro de gremio en `DISCORD_ADMIN_ROLE_ID`. El ID identifica ese rol aunque cambie su nombre. Todos los miembros actuales del gremio tienen acceso web, y solo el Maestro de gremio obtiene el privilegio administrativo global. El acceso y los roles se comprueban contra Discord mediante el bot.
+
+En la sección OAuth2 de la aplicación Discord registra exactamente el callback público `{WEB_ORIGIN}/api/auth/discord/callback`. Si el dashboard se despliega en `https://dashboard.example.com`, configura `WEB_ORIGIN=https://dashboard.example.com` y registra `https://dashboard.example.com/api/auth/discord/callback`. En desarrollo real local, registra `http://127.0.0.1:5173/api/auth/discord/callback` y utiliza ese mismo origen en el entorno del backend. Los secretos se configuran únicamente en el backend. El login solicita el ámbito `identify`, usa Authorization Code con PKCE S256 y verifica la pertenencia mediante la API de Discord. [Documentación OAuth2 de Discord](https://docs.discord.com/developers/topics/oauth2).
+
+### Proxy del mismo origen
+
+El navegador enviará las peticiones a rutas relativas `/api/*` bajo el origen público del dashboard. El proxy transmite la ruta completa, el encabezado `Origin`, las cookies y las respuestas `Set-Cookie` y `Location` del backend. Así, la URL de retorno registrada en Discord y los atributos de cookies pertenecen al origen del dashboard. No se configura CORS para otros orígenes.
+
+La configuración efectiva del frontend se incorporará en `web-foundation-authentication`, cuando se disponga del dominio y del sistema de diseño. Para preparar el entorno local, el futuro `apps/web/vite.config.ts` conservará los plugins actuales e integrará estas opciones de servidor. Si una prueba local del flujo OAuth requiere Vite, se pueden aplicar temporalmente al archivo local.
+
+```ts
+server: {
+  host: '127.0.0.1',
+  port: 5173,
+  strictPort: true,
+  proxy: {
+    '/api': { target: 'http://127.0.0.1:3000' },
+  },
+}
+```
+
+En Vercel, utiliza un dominio HTTPS estable. La siguiente reescritura se incorporará a `vercel.json` en la raíz del proyecto frontend (`apps/web`, si esa es la raíz configurada en Vercel). Sustituye `api.example.com` por el origen HTTPS del backend y mantén la reescritura de API antes de la regla SPA. No actives caché en la ruta API. [Guía de reescrituras de Vercel](https://vercel.com/docs/routing/rewrites).
+
+```json
+{
+  "rewrites": [
+    {
+      "source": "/api/:path*",
+      "destination": "https://api.example.com/api/:path*"
+    },
+    { "source": "/:path*", "destination": "/index.html" }
+  ]
+}
+```
+
+### Sesiones, permisos y diagnóstico local
+
+El backend utiliza tres cookies `HttpOnly; SameSite=Lax` sin atributo Domain. Las cookies son Secure en HTTPS, con excepción para HTTP en loopback durante desarrollo y pruebas. Los valores de aplicación son tokens opacos aleatorios que se guardan en PostgreSQL como hashes, nunca se entregan en JSON ni se exponen a JavaScript. La cookie `fd_oauth` se limita a `/api/auth/discord` y dura hasta diez minutos. La cookie `fd_access` se limita a `/api` y dura hasta dos horas. La cookie `fd_refresh` se limita a `/api/auth` y se rota en cada renovación, junto con el access token. La sesión completa dura un máximo de treinta días desde el inicio. La reutilización de un refresh previo revoca la sesión. Las operaciones que cambian sesión o permisos requieren un encabezado `Origin` igual a `WEB_ORIGIN` y el backend devuelve encabezados `Cache-Control: no-store, private`, `CDN-Cache-Control: no-store` y `Vercel-CDN-Cache-Control: no-store` para proteger el intercambio de datos frente a las cachés compartidas.
+
+| Ruta | Uso desde el origen web |
+| --- | --- |
+| `GET /api/auth/discord/login` | Navegación completa al flujo OAuth2; en mock se permite elegir perfil. |
+| `GET /api/auth/discord/callback` | Retorno de Discord con state de un solo uso, vinculado a la cookie OAuth. |
+| `GET /api/auth/me` | Consulta identidad, roles y si el miembro es administrador. |
+| `POST /api/auth/refresh` | Renueva ambos tokens mediante las cookies, con HTTP 204 en éxito. |
+| `POST /api/auth/logout` | Revoca la sesión, elimina las cookies y devuelve HTTP 204. |
+| `GET /api/guild/permissions` | Lee el catálogo y la política efectiva de permisos, como Maestro de gremio. |
+| `PUT /api/guild/permissions` | Actualiza la política del gremio con la revisión vigente, como Maestro de gremio. |
+
+En modo mock, con Vite reenviando `/api`, abre `http://127.0.0.1:5173/api/auth/discord/login?profile=admin` en el navegador. Después del retorno al dashboard, consulta `/api/auth/me` en el mismo origen. Los perfiles `admin`, `member`, `outsider`, `denied`, `unavailable` e `invalid-response` simulan respectivamente administrador, miembro, usuario externo, rechazo, indisponibilidad y respuesta inválida, usando únicamente IDs sintéticos y sin llamadas reales a Discord. Los fallos devuelven un código enumerado en `authError` bajo la URL del dashboard. `DISCORD_MODE=mock` está limitado a `NODE_ENV=development` o `NODE_ENV=test`.
+
+El cliente web puede solicitar `/api/auth/me` y, ante HTTP 401, intentar una renovación coordinada con `POST /api/auth/refresh`. Si se renueva correctamente, el navegador actualiza las cookies y puede volver a consultar la identidad. El futuro cliente serializará las renovaciones incluso entre pestañas y pedirá un nuevo login cuando una renovación resulte definitivamente inválida o tenga un resultado indeterminado. El backend usa una política de permisos por defecto almacenada en JSON y guarda las personalizaciones de forma persistente en PostgreSQL. El catálogo inicial de capacidades delegables está vacío, por decisión del gremio. El ID del Maestro de gremio sigue dependiendo de la variable obligatoria de entorno. La futura interfaz de permisos consumirá el contrato administrativo GET/PUT, con el campo `revision` de la última lectura para evitar que una actualización concurrente se sobrescriba.
 
 ## Imagen Docker del backend
 
@@ -104,22 +163,24 @@ La imagen utiliza Node.js 24.14.0 Bookworm slim (`sha256:d8e448a56fc63242f700267
 | `DATABASE_URL` | Obligatoria. URL privada `postgresql://` o `postgres://`, codificando caracteres reservados e incluyendo las opciones TLS del proveedor. Debe estar disponible tanto para Prisma CLI como para NestJS. |
 | `NODE_ENV` | `production` por defecto. |
 | `PORT` | Puerto TCP interno del servidor, 3000 por defecto. |
-| `DISCORD_MODE`, `DISCORD_GUILD_ID`, `DISCORD_BOT_TOKEN` | Modo real por defecto, servidor autorizado y token privado obligatorio en modo real. Consulta la integración de Discord. |
-| `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET` | Credenciales privadas reservadas para OAuth2. El arranque actual no las requiere. |
+| `DISCORD_MODE`, `DISCORD_GUILD_ID`, `DISCORD_BOT_TOKEN` | Modo real por defecto, servidor autorizado obligatorio y token privado obligatorio en modo real. |
+| `DISCORD_ADMIN_ROLE_ID` | ID obligatorio del Maestro de gremio en ambos modos. |
+| `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET` | Identificador y secreto OAuth2 obligatorios en modo real. |
+| `WEB_ORIGIN` | Origen público fijo del dashboard, obligatorio. |
 
 Los secretos se suministran en tiempo de ejecución a través del entorno, mediante la configuración privada del orquestador o del proceso que invoca Docker. La API y la CLI reciben la misma URL. Los archivos `.env`, incluidas sus plantillas, las claves locales y los artefactos del host se excluyen del contexto de construcción.
 
-Para un PostgreSQL externo accesible desde el contenedor y Discord real, configura `DATABASE_URL`, `DISCORD_GUILD_ID` y `DISCORD_BOT_TOKEN` mediante el entorno privado e inicia la imagen desde PowerShell o shell:
+Para un PostgreSQL externo accesible desde el contenedor y Discord real, configura `DATABASE_URL`, `DISCORD_GUILD_ID`, `DISCORD_ADMIN_ROLE_ID`, `DISCORD_BOT_TOKEN`, `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET` y `WEB_ORIGIN` mediante el entorno privado e inicia la imagen desde PowerShell o shell:
 
 ```bash
-docker run --rm --env DATABASE_URL --env DISCORD_GUILD_ID --env DISCORD_BOT_TOKEN -p 127.0.0.1:3000:3000 flaming-darkness-bot:local
+docker run --rm --env DATABASE_URL --env DISCORD_GUILD_ID --env DISCORD_ADMIN_ROLE_ID --env DISCORD_BOT_TOKEN --env DISCORD_CLIENT_ID --env DISCORD_CLIENT_SECRET --env WEB_ORIGIN -p 127.0.0.1:3000:3000 flaming-darkness-bot:local
 ```
 
 En desarrollo, con el PostgreSQL de Compose, inicia desde la raíz `docker compose up -d --wait postgres`. El contenedor debe compartir la red de Compose y utilizar el nombre del servicio `postgres`, pues `127.0.0.1` dentro del contenedor apunta a sí mismo. Si utilizas un nombre de proyecto Compose personalizado, adapta el nombre de red `flaming-darkness-bot_default`. Ejemplo con credenciales exclusivamente locales en PowerShell:
 
 ```powershell
 $env:DATABASE_URL = 'postgresql://flaming_darkness_dev:flaming_darkness_dev@postgres:5432/flaming_darkness_dev'
-docker run --rm --network flaming-darkness-bot_default --env DATABASE_URL --env NODE_ENV=development --env DISCORD_MODE=mock --env DISCORD_GUILD_ID=123456789012345678 -p 127.0.0.1:3000:3000 flaming-darkness-bot:local
+docker run --rm --network flaming-darkness-bot_default --env DATABASE_URL --env NODE_ENV=development --env DISCORD_MODE=mock --env DISCORD_GUILD_ID=123456789012345678 --env DISCORD_ADMIN_ROLE_ID=123456789012345679 --env WEB_ORIGIN=http://127.0.0.1:5173 -p 127.0.0.1:3000:3000 flaming-darkness-bot:local
 Remove-Item Env:DATABASE_URL
 ```
 
@@ -127,7 +188,7 @@ En shell:
 
 ```bash
 export DATABASE_URL='postgresql://flaming_darkness_dev:flaming_darkness_dev@postgres:5432/flaming_darkness_dev'
-docker run --rm --network flaming-darkness-bot_default --env DATABASE_URL --env NODE_ENV=development --env DISCORD_MODE=mock --env DISCORD_GUILD_ID=123456789012345678 -p 127.0.0.1:3000:3000 flaming-darkness-bot:local
+docker run --rm --network flaming-darkness-bot_default --env DATABASE_URL --env NODE_ENV=development --env DISCORD_MODE=mock --env DISCORD_GUILD_ID=123456789012345678 --env DISCORD_ADMIN_ROLE_ID=123456789012345679 --env WEB_ORIGIN=http://127.0.0.1:5173 -p 127.0.0.1:3000:3000 flaming-darkness-bot:local
 unset DATABASE_URL
 ```
 

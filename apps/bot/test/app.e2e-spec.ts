@@ -12,10 +12,19 @@ describe('AppController (e2e)', () => {
     vi.stubEnv('DATABASE_URL', undefined);
     const moduleFixture: TestingModule = await Test.createTestingModule({
       imports: [
-        AppModule.register({
-          mode: 'mock',
-          guildId: '123456789012345678',
-        }),
+        AppModule.register(
+          {
+            mode: 'mock',
+            guildId: '123456789012345678',
+          },
+          {
+            mode: 'mock',
+            guildId: '123456789012345678',
+            adminRoleId: '123456789012345679',
+            webOrigin: 'http://localhost:5173',
+            secureCookies: false,
+          },
+        ),
       ],
     })
       .overrideProvider(PrismaService)

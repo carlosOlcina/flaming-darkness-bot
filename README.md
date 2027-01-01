@@ -18,7 +18,9 @@ pnpm lint
 pnpm test
 ```
 
-Para desarrollar el bot sin credenciales de Discord, copia `apps/bot/.env.example` a `apps/bot/.env`, configura la URL privada de PostgreSQL local y conserva `NODE_ENV=development` y `DISCORD_MODE=mock`. Consulta la [configuración de Discord](apps/bot/README.md#integración-de-discord) y los ejemplos de diagnóstico del bot.
+Para desarrollar el bot sin credenciales de Discord, copia `apps/bot/.env.example` a `apps/bot/.env`, configura la URL privada de PostgreSQL local y conserva `NODE_ENV=development` y `DISCORD_MODE=mock`, los IDs sintéticos del servidor y el rol administrador, y `WEB_ORIGIN=http://127.0.0.1:5173`. Consulta la [configuración de Discord](apps/bot/README.md#integración-de-discord) y los ejemplos de diagnóstico del bot.
+
+La autenticación web se gestiona mediante OAuth2 de Discord. Todos los miembros del servidor configurado pueden iniciar sesión y `DISCORD_ADMIN_ROLE_ID` identifica exclusivamente al Maestro de gremio como administrador. Los access tokens duran hasta dos horas y los refresh tokens rotan durante una sesión de hasta 30 días. El backend mantiene las sesiones y la política editable de permisos en PostgreSQL. Las cookies son propias del origen web y no requieren que el dashboard conozca los secretos. Sigue la [guía de autenticación y proxy web](apps/bot/README.md#autenticación-web-con-discord-oauth2) para diagnosticar el flujo local y preparar el despliegue en Vercel.
 
 ## Imagen Docker del backend
 
@@ -28,13 +30,13 @@ Desde la raíz, construye la imagen Linux de `apps/bot` con Docker Desktop o Doc
 docker build --target runtime -f apps/bot/Dockerfile -t flaming-darkness-bot:local .
 ```
 
-Define `DATABASE_URL`, `DISCORD_GUILD_ID` y `DISCORD_BOT_TOKEN` en el entorno del proceso que ejecuta Docker mediante el gestor de secretos del despliegue. El destino PostgreSQL debe ser accesible desde el contenedor. El modo predeterminado es `DISCORD_MODE=real`. La imagen ejecuta `prisma migrate deploy` automáticamente, espera su éxito y conecta el bot a Discord antes de publicar la API HTTP. Si la configuración, migración o autenticación falla, el contenedor finaliza con un código de error.
+Define `DATABASE_URL`, `DISCORD_GUILD_ID`, `DISCORD_ADMIN_ROLE_ID`, `DISCORD_BOT_TOKEN`, `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET` y `WEB_ORIGIN` en el entorno del proceso que ejecuta Docker mediante el gestor de secretos del despliegue. El destino PostgreSQL debe ser accesible desde el contenedor. El modo predeterminado es `DISCORD_MODE=real`. La imagen ejecuta `prisma migrate deploy` automáticamente, espera su éxito y conecta el bot a Discord antes de publicar la API HTTP. Si la configuración, migración o autenticación falla, el contenedor finaliza con un código de error.
 
 ```bash
-docker run --rm --env DATABASE_URL --env DISCORD_GUILD_ID --env DISCORD_BOT_TOKEN -p 127.0.0.1:3000:3000 flaming-darkness-bot:local
+docker run --rm --env DATABASE_URL --env DISCORD_GUILD_ID --env DISCORD_ADMIN_ROLE_ID --env DISCORD_BOT_TOKEN --env DISCORD_CLIENT_ID --env DISCORD_CLIENT_SECRET --env WEB_ORIGIN -p 127.0.0.1:3000:3000 flaming-darkness-bot:local
 ```
 
-En un entorno de desarrollo aislado también se puede arrancar con `--env NODE_ENV=development --env DISCORD_MODE=mock --env DISCORD_GUILD_ID=123456789012345678` y sin token. Consulta los ejemplos de Docker del backend.
+En un entorno de desarrollo aislado también se puede arrancar con `--env NODE_ENV=development --env DISCORD_MODE=mock --env DISCORD_GUILD_ID=123456789012345678 --env DISCORD_ADMIN_ROLE_ID=123456789012345679 --env WEB_ORIGIN=http://127.0.0.1:5173` y sin credenciales de Discord. Consulta los ejemplos de Docker del backend.
 
 Puedes ejecutar manualmente las migraciones o consultar `migrate status` con la misma imagen antes del despliegue, por ejemplo:
 

@@ -4,6 +4,8 @@ import { AppService } from './app.service.js';
 import { type DiscordConfig } from './discord/discord.config.js';
 import { DiscordModule } from './discord/discord.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
+import { AuthModule } from './auth/auth.module.js';
+import type { AuthConfig } from './auth/auth.config.js';
 
 @Module({
   imports: [PrismaModule],
@@ -11,10 +13,10 @@ import { PrismaModule } from './prisma/prisma.module.js';
   providers: [AppService],
 })
 export class AppModule {
-  static register(config: DiscordConfig): DynamicModule {
+  static register(config: DiscordConfig, auth: AuthConfig): DynamicModule {
     return {
       module: AppModule,
-      imports: [DiscordModule.register(config)],
+      imports: [DiscordModule.register(config), AuthModule.register(auth)],
     };
   }
 }

@@ -119,9 +119,54 @@ enum CtaStatus {
 }
 
 model DiscordUser {
-  discordId     String      @id @db.VarChar(20)
-  organizedCtas Cta[]
-  signups       CtaSignup[]
+  discordId                String                         @id @db.VarChar(20)
+  organizedCtas            Cta[]
+  signups                  CtaSignup[]
+  authSessions             AuthSession[]
+  permissionConfigurations GuildPermissionConfiguration[]
+}
+
+model OAuthTransaction {
+  stateHash        String   @id @db.Char(64)
+  browserNonceHash String   @db.Char(64)
+  codeVerifier     String   @db.VarChar(128)
+  expiresAt        DateTime @db.Timestamptz(3)
+
+  @@index([expiresAt])
+}
+
+model AuthSession {
+  id              String             @id @default(uuid()) @db.Uuid
+  discordId       String             @db.VarChar(20)
+  accessHash      String             @unique @db.Char(64)
+  accessExpiresAt DateTime           @db.Timestamptz(3)
+  createdAt       DateTime           @db.Timestamptz(3)
+  expiresAt       DateTime           @db.Timestamptz(3)
+  revokedAt       DateTime?          @db.Timestamptz(3)
+  user            DiscordUser        @relation(fields: [discordId], references: [discordId], onDelete: Restrict, onUpdate: Restrict)
+  refreshTokens   AuthRefreshToken[]
+
+  @@index([discordId])
+  @@index([expiresAt])
+}
+
+model AuthRefreshToken {
+  tokenHash  String      @id @db.Char(64)
+  sessionId  String      @db.Uuid
+  issuedAt   DateTime    @db.Timestamptz(3)
+  consumedAt DateTime?   @db.Timestamptz(3)
+  session    AuthSession @relation(fields: [sessionId], references: [id], onDelete: Cascade, onUpdate: Restrict)
+
+  @@index([sessionId])
+}
+
+model GuildPermissionConfiguration {
+  guildId            String      @id @db.VarChar(20)
+  revision           Int
+  policy             Json
+  updatedAt          DateTime    @db.Timestamptz(3)
+  updatedByDiscordId String      @db.VarChar(20)
+  updatedBy          DiscordUser @relation(fields: [updatedByDiscordId], references: [discordId], onDelete: Restrict, onUpdate: Restrict)
 }
 
 model Composition {
