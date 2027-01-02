@@ -1,6 +1,6 @@
 {
   "project": "flaming-darkness-bot",
-  "description": "Bot de Discord y aplicación web para el gremio Flamming Darkness de Albion Online, destinado exclusivamente a su servidor. El objetivo es facilitar la organización de CTA (Call to Arms) con inscripciones intuitivas y composiciones de varias parties, con nombres personalizados. En el MVP, los administradores del gremio gestionan composiciones y sus parties y plazas de combate desde la web, mientras los miembros crean CTA a partir de las composiciones y se inscriben desde Discord. Los roles y el número de plazas de cada party se definen en la composición y son fijos en el MVP. Cada jugador puede cambiar su inscripción a otra plaza disponible o cancelar su propia inscripción. El creador del CTA y los administradores pueden modificarlo y cancelarlo. La expulsión de inscritos, la gestión de builds y su entrega individual en mensajes efímeros según el rol elegido se abordarán en features posteriores. La identidad visual oficial del gremio (fuentes, imágenes y sistema de diseño) se facilitará al comenzar el frontend.",
+  "description": "Bot de Discord y aplicación web para el gremio Flamming Darkness de Albion Online, destinado exclusivamente a su servidor. El objetivo es facilitar la organización de CTA (Call to Arms) con inscripciones intuitivas y composiciones de varias parties, con nombres personalizados. En el MVP, los administradores del gremio gestionan las composiciones desde la web y pueden autorizar individualmente a miembros para crearlas. Cualquier miembro del gremio puede crear CTA a partir de las composiciones disponibles e inscribirse desde Discord. Los roles y el número de plazas de cada rol por party se definen al crear la composición y son fijos en el MVP. Los administradores pueden eliminar composiciones sin CTA presentes o futuros, conservando el historial de los pasados. Cada jugador puede cambiar su inscripción a otra plaza disponible o cancelar su propia inscripción. El creador del CTA y los administradores pueden modificarlo y cancelarlo. La expulsión de inscritos, la gestión de builds y su entrega individual en mensajes efímeros según el rol elegido se abordarán en features posteriores. La identidad visual oficial del gremio (fuentes, imágenes y sistema de diseño) se facilitará al comenzar el frontend.",
   "rules": {
     "one_feature_at_a_time": true,
     "require_tests_to_close": true,
@@ -189,17 +189,17 @@
     {
       "name": "composition-management-api",
       "title": "API de composiciones, parties y roles de combate",
-      "description": "Implementar los servicios y la API HTTP sobre el modelo persistente ya migrado del gremio para que los administradores puedan definir y gestionar las composiciones reutilizables que sirven de plantilla para los CTA.",
+      "description": "Implementar los servicios y la API HTTP sobre el modelo persistente ya migrado del gremio para que los administradores gestionen las composiciones reutilizables que sirven de plantilla para los CTA y puedan conceder a miembros individuales el permiso de crearlas.",
       "sdd": true,
       "sdd_language": "es",
-      "status": "pending",
+      "status": "done",
       "acceptance_criteria": [
-        "Un administrador puede crear, listar y consultar composiciones mediante la API, así como gestionar los campos modificables definidos en la spec.",
+        "Un administrador o un miembro con el permiso individual de creación puede crear composiciones mediante la API. Los miembros del gremio pueden listarlas y consultarlas; los administradores gestionan los campos modificables definidos en la spec.",
         "Una composición admite una o varias parties ordenadas, con nombres por defecto como Party 1 y Party 2 o nombres personalizados.",
         "Al crear una composición se definen los roles de combate y el número de plazas correspondientes a cada party. Una vez creada, su distribución de roles y plazas permanece fija en el MVP.",
         "La estructura se persiste y recupera íntegramente mediante el esquema Prisma de guild-domain-schema para poder reutilizarla al crear CTA.",
-        "Solo los administradores pueden realizar las operaciones de gestión; los miembros autorizados pueden consultar las composiciones disponibles para organizar CTA.",
-        "La spec define y prueba las validaciones de las composiciones y el tratamiento de las composiciones que ya se usan en CTA, preservando la integridad de los datos."
+        "Los administradores pueden conceder y revocar individualmente el permiso de crear composiciones. La edición y eliminación quedan reservadas a administradores; cualquier miembro del gremio puede consultar las composiciones disponibles para organizar CTA.",
+        "La spec define y prueba las validaciones de las composiciones. Los administradores pueden borrar una composición si no tiene CTA presentes o futuros; el historial y las inscripciones de CTA pasados se conservan."
       ]
     },
     {
@@ -220,12 +220,12 @@
     {
       "name": "web-composition-management",
       "title": "Panel web para gestionar composiciones y parties",
-      "description": "Construir la primera funcionalidad principal de la web. Los administradores pueden preparar composiciones reutilizables para CTA mediante un flujo claro de creación, consulta y gestión.",
+      "description": "Construir la primera funcionalidad principal de la web. Los administradores y miembros con permiso de creación pueden preparar composiciones reutilizables para CTA; la consulta está disponible para miembros y la edición y eliminación para administradores.",
       "sdd": true,
       "sdd_language": "es",
       "status": "pending",
       "acceptance_criteria": [
-        "El panel muestra las composiciones disponibles y permite a los administradores crear y consultar composiciones utilizando la API HTTP.",
+        "El panel muestra las composiciones disponibles a los miembros del gremio y permite crearlas a administradores y miembros con permiso individual utilizando la API HTTP.",
         "El formulario permite definir varias parties, usar nombres personalizados y configurar sus roles y número de plazas al crear la composición.",
         "La interfaz presenta un resumen claro de cada party y sus plazas, valida los datos y comunica los resultados y errores de persistencia.",
         "La gestión de una composición existente respeta las operaciones fijadas en el backend. Las plazas y los roles definidos en su creación no se pueden cambiar.",
@@ -240,7 +240,7 @@
       "sdd_language": "es",
       "status": "pending",
       "acceptance_criteria": [
-        "Un miembro autorizado puede iniciar la creación de un CTA mediante una interacción de Discord y seleccionar una composición disponible.",
+        "Cualquier miembro del gremio puede iniciar la creación de un CTA mediante una interacción de Discord y seleccionar una composición disponible.",
         "El flujo solicita los datos básicos del evento acordados en la spec, incluida su identificación y fecha y hora.",
         "El CTA conserva la referencia al organizador y la distribución de parties y plazas derivada de la composición seleccionada; su estado se persiste mediante Prisma.",
         "Al crear un CTA el bot publica en Discord un mensaje identificable que muestra su información, todas las parties y sus roles y plazas disponibles.",

@@ -20,6 +20,7 @@ import { GuildAuthorizationService } from './guild-authorization.service.js';
 import { GuildPermissionService } from './guild-permission.service.js';
 import {
   GuildAdminGuard,
+  CompositionCreateGuard,
   GuildMemberGuard,
   WebOriginGuard,
 } from './auth.guards.js';
@@ -54,12 +55,17 @@ export class AuthModule implements NestModule {
         GuildPermissionService,
         GuildMemberGuard,
         GuildAdminGuard,
+        CompositionCreateGuard,
         WebOriginGuard,
       ],
       exports: [
+        AUTH_CONFIG,
+        AuthSessionService,
+        GuildPermissionService,
         GuildAuthorizationService,
         GuildMemberGuard,
         GuildAdminGuard,
+        CompositionCreateGuard,
         WebOriginGuard,
       ],
     };

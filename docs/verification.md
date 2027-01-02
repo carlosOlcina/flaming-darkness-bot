@@ -29,6 +29,8 @@
 
 La suite `pnpm --filter @flaming-darkness/game-data-importer test:integration` se ejecuta tras el build, con la misma TEST_DATABASE_URL local explícita, y utiliza datos sintéticos, migraciones reales y esquemas de prueba aislados. Ejecuta esta suite y la del bot secuencialmente en features del importador.
 
+La API de composiciones incorpora `apps/bot/test/composition.integration.ts` a la suite PostgreSQL del bot. Comprueba el árbol transaccional, los lotes de plazas, el borrado lógico con corte temporal, la preservación del historial, los triggers de disponibilidad y las carreras de CTA. Las pruebas ordinarias de HTTP comprueban además la concesión y revocación del permiso individual, incluso manteniendo la misma sesión. Para cambios en estas migraciones, ejecutar también la integración del importador después de la del bot y las comprobaciones `pnpm bot:docker:check` y `pnpm bot:docker:smoke`.
+
 ### Infraestructura local con Docker Compose
 
 `pnpm dev:infra:check` utiliza `docker compose config --format json`, sin contactar al daemon ni iniciar servicios. `pnpm dev:infra:smoke` requiere los servicios de desarrollo y de pruebas en ejecución y realiza consultas autenticadas a ambas instancias PostgreSQL, comprueba los endpoints locales de RustFS y verifica la escritura, lectura y eliminación de un objeto de prueba aislado mediante rclone. Las suites son explícitas, no forman parte de las tareas ordinarias de Turbo.

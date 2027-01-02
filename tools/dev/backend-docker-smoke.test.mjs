@@ -35,6 +35,7 @@ const migrations = [
   "20261223000000_albion_catalog",
   "20261230000000_guild_domain",
   "20261231000000_discord_oauth_access_control",
+  "20270101000000_composition_management_api",
 ];
 const containers = new Set();
 const images = new Set();
@@ -380,7 +381,7 @@ function verifyImage() {
     assert.ok(process.getuid() > 0);
     assert.equal(typeof PrismaClient, 'function');
     assert.equal(typeof createPrismaAdapter, 'function');
-    for (const path of ['dist/main.js', 'dist/auth/default-guild-permissions.json', '../../packages/contracts/dist/index.js', '../../packages/database/dist/index.js', '../../packages/database/prisma.config.ts', '../../packages/database/prisma/schema.prisma', '../../packages/database/prisma/migrations/20261223000000_albion_catalog/migration.sql', '../../packages/database/prisma/migrations/20261230000000_guild_domain/migration.sql', '../../packages/database/prisma/migrations/20261231000000_discord_oauth_access_control/migration.sql']) assert.ok(existsSync(path), path);
+    for (const path of ['dist/main.js', 'dist/auth/default-guild-permissions.json', '../../packages/contracts/dist/index.js', '../../packages/database/dist/index.js', '../../packages/database/prisma.config.ts', '../../packages/database/prisma/schema.prisma', '../../packages/database/prisma/migrations/20261223000000_albion_catalog/migration.sql', '../../packages/database/prisma/migrations/20261230000000_guild_domain/migration.sql', '../../packages/database/prisma/migrations/20261231000000_discord_oauth_access_control/migration.sql', '../../packages/database/prisma/migrations/20270101000000_composition_management_api/migration.sql']) assert.ok(existsSync(path), path);
     for (const path of ['../../apps/web', '../../tools', '../../apps/bot/src', '../../packages/database/src', '../../packages/contracts/src', '.env', '.env.example', '../../.env', '../../.aws', '../../packages/database/.env', '../../packages/contracts/.env']) assert.ok(!existsSync(path), path);
     const req = createRequire(import.meta.url);
     for (const name of ['@nestjs/cli', 'vitest']) assert.throws(() => req.resolve(name), { code: 'MODULE_NOT_FOUND' });

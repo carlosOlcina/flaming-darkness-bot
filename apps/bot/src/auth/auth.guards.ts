@@ -4,9 +4,11 @@ import {
   type CanActivate,
   type ExecutionContext,
 } from '@nestjs/common';
+import { COMPOSITION_CREATE_PERMISSION } from '@flaming-darkness/contracts';
 import { AUTH_CONFIG, type AuthConfig } from './auth.config.js';
 import { AuthError } from './auth-error.js';
 import { AuthSessionService } from './auth-session.service.js';
+import { GuildPermissionService } from './guild-permission.service.js';
 import {
   getPresentedTokens,
   requestMember,
@@ -34,6 +36,24 @@ export class GuildAdminGuard implements CanActivate {
     const request = context.switchToHttp().getRequest<AuthenticatedRequest>();
     if (!requestMember(request).isAdmin)
       throw new AuthError('ADMIN_ROLE_REQUIRED');
+    return true;
+  }
+}
+
+@Injectable()
+export class CompositionCreateGuard implements CanActivate {
+  constructor(
+    @Inject(GuildPermissionService)
+    private readonly permissions: GuildPermissionService,
+  ) {}
+
+  async canActivate(context: ExecutionContext): Promise<boolean> {
+    const request = context.switchToHttp().getRequest<AuthenticatedRequest>();
+    const permissions = await this.permissions.effectivePermissions(
+      requestMember(request),
+    );
+    if (!permissions.includes(COMPOSITION_CREATE_PERMISSION))
+      throw new AuthError('COMPOSITION_CREATE_PERMISSION_REQUIRED');
     return true;
   }
 }

@@ -9,11 +9,12 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import type { Request, Response } from 'express';
-import type { AuthenticatedMember } from '@flaming-darkness/contracts';
+import type { AuthenticatedSession } from '@flaming-darkness/contracts';
 import { AUTH_CONFIG, type AuthConfig } from './auth.config.js';
 import { AuthError } from './auth-error.js';
 import { OAuthService } from './oauth.service.js';
 import { AuthSessionService } from './auth-session.service.js';
+import { GuildPermissionService } from './guild-permission.service.js';
 import { GuildMemberGuard, WebOriginGuard } from './auth.guards.js';
 import {
   clearOAuthCookie,
@@ -32,6 +33,8 @@ export class AuthController {
     @Inject(AUTH_CONFIG) private readonly config: AuthConfig,
     @Inject(OAuthService) private readonly oauth: OAuthService,
     @Inject(AuthSessionService) private readonly sessions: AuthSessionService,
+    @Inject(GuildPermissionService)
+    private readonly permissions: GuildPermissionService,
   ) {}
 
   @Get('discord/login')
@@ -73,8 +76,14 @@ export class AuthController {
 
   @Get('me')
   @UseGuards(GuildMemberGuard)
-  me(@Req() request: AuthenticatedRequest): AuthenticatedMember {
-    return requestMember(request);
+  async me(
+    @Req() request: AuthenticatedRequest,
+  ): Promise<AuthenticatedSession> {
+    const member = requestMember(request);
+    return {
+      ...member,
+      permissions: await this.permissions.effectivePermissions(member),
+    };
   }
 
   @Post('refresh')

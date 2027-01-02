@@ -235,6 +235,10 @@ export class PrismaAuthRepository implements AuthRepository {
           roleId: grant.roleId,
           permissions: [...grant.permissions],
         })),
+        userGrants: (policy.userGrants ?? []).map((grant) => ({
+          discordId: grant.discordId,
+          permissions: [...grant.permissions],
+        })),
       },
       updatedByDiscordId: editor,
       updatedAt: now,

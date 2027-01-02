@@ -111,6 +111,7 @@ describe('Guild domain PostgreSQL integration', () => {
       '20261223000000_albion_catalog',
       '20261230000000_guild_domain',
       '20261231000000_discord_oauth_access_control',
+      '20270101000000_composition_management_api',
     ]);
     const tables = await pool.query<{ table_name: string }>(
       `SELECT table_name FROM information_schema.tables WHERE table_schema = $1 AND table_name <> '_prisma_migrations'`,

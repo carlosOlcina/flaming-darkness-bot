@@ -173,6 +173,7 @@ model Composition {
   id        String             @id @default(uuid()) @db.Uuid
   name      String
   createdAt DateTime           @default(now()) @db.Timestamptz(3)
+  deletedAt DateTime?          @db.Timestamptz(3)
   parties   CompositionParty[]
   ctas      Cta[]
 }
