@@ -26,10 +26,19 @@ describe('PostgreSQL integration', () => {
         servicePath
       )) as typeof import('../src/prisma/prisma.service.js');
       const context = await NestFactory.createApplicationContext(
-        AppModule.register({
-          mode: 'mock',
-          guildId: '123456789012345678',
-        }),
+        AppModule.register(
+          {
+            mode: 'mock',
+            guildId: '123456789012345678',
+          },
+          {
+            mode: 'mock',
+            guildId: '123456789012345678',
+            adminRoleId: '123456789012345679',
+            webOrigin: 'http://localhost:5173',
+            secureCookies: false,
+          },
+        ),
         {
           logger: false,
           abortOnError: false,

@@ -11,6 +11,7 @@ const entrypoint = read("apps/bot/scripts/docker-entrypoint.sh");
 const ignore = read(".dockerignore");
 const project = manifest("package.json");
 const database = manifest("packages/database/package.json");
+const contracts = manifest("packages/contracts/package.json");
 const bot = manifest("apps/bot/package.json");
 const lockfile = read("pnpm-lock.yaml");
 
@@ -36,6 +37,7 @@ test("R1: uses exact base image and locked project dependencies", () => {
 
 test("R2, R3: runtime copies only its required compiled workspace and production dependencies", () => {
   assert.equal(bot.dependencies[database.name], "workspace:*");
+  assert.equal(bot.dependencies[contracts.name], "workspace:*");
   assert.equal(database.dependencies.prisma, "7.10.1");
   assert.equal(database.devDependencies.prisma, undefined);
   const importer =
@@ -53,10 +55,13 @@ test("R2, R3: runtime copies only its required compiled workspace and production
     "node_modules ./node_modules",
     "apps/bot/node_modules ./apps/bot/node_modules",
     "packages/database/node_modules ./packages/database/node_modules",
+    "packages/contracts/node_modules ./packages/contracts/node_modules",
     "apps/bot/package.json ./apps/bot/package.json",
     "apps/bot/dist ./apps/bot/dist",
     "packages/database/package.json ./packages/database/package.json",
     "packages/database/dist ./packages/database/dist",
+    "packages/contracts/package.json ./packages/contracts/package.json",
+    "packages/contracts/dist ./packages/contracts/dist",
     "packages/database/prisma.config.ts ./packages/database/prisma.config.ts",
     "packages/database/prisma ./packages/database/prisma",
     "apps/bot/scripts/docker-entrypoint.sh /usr/local/bin/backend-entrypoint",
@@ -72,6 +77,14 @@ test("R2, R3: runtime copies only its required compiled workspace and production
     /apps\/web|tools\/|COPY \. |COPY --from=build \/workspace\s/,
   );
   assert.match(dockerfile, /rebuild @prisma\/engines prisma/);
+  assert.match(
+    dockerfile,
+    /^COPY packages\/contracts\/package\.json packages\/contracts\/package\.json$/m,
+  );
+  assert.match(
+    dockerfile,
+    /^COPY packages\/contracts\/ packages\/contracts\/$/m,
+  );
 });
 
 test("R4, R5: Docker context excludes local environment and generated artifacts", () => {
@@ -108,7 +121,7 @@ test("R4, R5: Docker context excludes local environment and generated artifacts"
   assert.doesNotMatch(ignore, /^!/m);
   assert.doesNotMatch(
     dockerfile,
-    /\b(?:DATABASE_URL|TEST_DATABASE_URL|DISCORD_CLIENT_SECRET|DISCORD_BOT_TOKEN|ASSET_S3_SECRET_ACCESS_KEY)\b/,
+    /\b(?:DATABASE_URL|TEST_DATABASE_URL|DISCORD_CLIENT_SECRET|DISCORD_BOT_TOKEN|DISCORD_CLIENT_ID|DISCORD_ADMIN_ROLE_ID|WEB_ORIGIN|ASSET_S3_SECRET_ACCESS_KEY)\b/,
   );
 });
 
@@ -117,6 +130,24 @@ test("discord-bot-foundation R14, R17, R18: runtime defaults to production witho
   assert.doesNotMatch(dockerfile, /\bDISCORD_BOT_TOKEN\b/);
   assert.match(read("apps/bot/.env.example"), /^DISCORD_BOT_TOKEN=$/m);
   assert.match(read("apps/bot/README.md"), /--env DISCORD_BOT_TOKEN/);
+});
+
+test("discord-oauth-access-control R1, R31, R32, R34: OAuth configuration is supplied at runtime without embedding secrets", () => {
+  const example = read("apps/bot/.env.example");
+  assert.match(example, /^DISCORD_ADMIN_ROLE_ID=123456789012345679$/m);
+  assert.match(example, /^DISCORD_CLIENT_ID=$/m);
+  assert.match(example, /^DISCORD_CLIENT_SECRET=$/m);
+  assert.match(example, /^WEB_ORIGIN=http:\/\/127\.0\.0\.1:5173$/m);
+  for (const name of [
+    "DISCORD_ADMIN_ROLE_ID",
+    "DISCORD_CLIENT_ID",
+    "DISCORD_CLIENT_SECRET",
+    "WEB_ORIGIN",
+  ]) {
+    assert.ok(read("apps/bot/README.md").includes(`--env ${name}`));
+    assert.ok(read("README.md").includes(`--env ${name}`));
+    assert.doesNotMatch(dockerfile, new RegExp(`\\b${name}\\b`));
+  }
 });
 
 test("R6, R7, R11, R13, R16, R17: waits for successful migrate deploy before executing server", () => {

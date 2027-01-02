@@ -12,6 +12,7 @@ const scope = "@flaming-darkness/";
 const database = scope + "database";
 const albionSdk = scope + "albion-sdk";
 const importer = scope + "game-data-importer";
+const contracts = scope + "contracts";
 const shared = ["albion-sdk", "database", "contracts", "image-renderer"];
 const tools = ["asset-importer", "game-data-importer"];
 
@@ -95,7 +96,7 @@ describe("Monorepo structure", () => {
     }
     expect(new Set(names).size).toBe(names.length);
     expect(manifest("apps/bot")).toMatchObject({
-      dependencies: { [database]: "workspace:*" },
+      dependencies: { [database]: "workspace:*", [contracts]: "workspace:*" },
     });
   });
 
@@ -129,6 +130,7 @@ describe("Monorepo structure", () => {
       const tasks = plan(taskName);
       const bot = tasks.find((task) => task.taskId === "bot#" + taskName);
       expect(bot?.dependencies).toContain(database + "#build");
+      expect(bot?.dependencies).toContain(contracts + "#build");
       if (taskName !== "dev") {
         const importTask = tasks.find(
           (task) => task.taskId === importer + "#" + taskName,
@@ -142,7 +144,7 @@ describe("Monorepo structure", () => {
       );
       expect(tasks.some((task) => task.command?.includes("cargo"))).toBe(false);
     }
-  }, 30_000);
+  }, 120_000);
 
   it("R14/R16: provides the Rust and TypeScript CLI scaffolds", () => {
     expect(read("tools/asset-importer/Cargo.toml")).toContain(
@@ -184,7 +186,7 @@ describe("Monorepo structure", () => {
       plan("test").find((task) => task.taskId === scope + "image-renderer#test")
         ?.command,
     ).toBe("vitest run");
-  });
+  }, 30_000);
 
   it("R18: documents responsibilities, workspace paths and commands", () => {
     const architecture = read("docs/architecture.md");

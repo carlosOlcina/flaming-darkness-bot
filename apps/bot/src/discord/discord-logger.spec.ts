@@ -1,9 +1,10 @@
 import { DiscordLogger } from './discord-logger.js';
 
 describe('Discord logger', () => {
-  it('R17 redacts literal tokens from formatted messages and preserves diagnostics', () => {
+  it('R17/R32 redacts literal Discord bot and OAuth secrets from messages and diagnostics', () => {
     const token = 'synthetic.token+$';
-    const logger = new DiscordLogger(token);
+    const oauthSecret = 'synthetic-client-secret';
+    const logger = new DiscordLogger(token, oauthSecret);
     logger.setLogLevels(['log', 'error', 'warn', 'debug', 'verbose', 'fatal']);
     const stdout = vi
       .spyOn(process.stdout, 'write')
@@ -16,6 +17,7 @@ describe('Discord logger', () => {
       logger.log('Backend startup in progress', 'Bootstrap');
       logger.warn({ diagnostic: `Warning: ${token}` }, 'Discord');
       logger.debug(`Debug: ${token}`, 'Discord');
+      logger.warn(`OAuth failure: ${oauthSecret}`, 'Discord');
       logger.error(
         `Registration failed: ${token} ${token}`,
         `Stack trace diagnostic: ${token}`,
@@ -30,6 +32,8 @@ describe('Discord logger', () => {
       expect(errors).toContain('Registration failed: [REDACTED] [REDACTED]');
       expect(errors).toContain('Stack trace diagnostic: [REDACTED]');
       expect(standard).not.toContain(token);
+      expect(standard).not.toContain(oauthSecret);
+      expect(standard).toContain('OAuth failure: [REDACTED]');
       expect(errors).not.toContain(token);
     } finally {
       stdout.mockRestore();

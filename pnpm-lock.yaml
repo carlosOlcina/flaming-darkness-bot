@@ -175,6 +175,9 @@ importers:
 
   apps/bot:
     dependencies:
+      '@flaming-darkness/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
       '@flaming-darkness/database':
         specifier: workspace:*
         version: link:../../packages/database

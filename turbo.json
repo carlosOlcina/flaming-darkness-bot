@@ -49,7 +49,11 @@
         "DATABASE_URL",
         "DISCORD_MODE",
         "DISCORD_GUILD_ID",
+        "DISCORD_ADMIN_ROLE_ID",
         "DISCORD_BOT_TOKEN",
+        "DISCORD_CLIENT_ID",
+        "DISCORD_CLIENT_SECRET",
+        "WEB_ORIGIN",
         "NODE_ENV"
       ],
       "dependsOn": ["^build"]

@@ -726,7 +726,9 @@ describe("guild migration and catalog isolation", () => {
       await persistCatalog(legacy, catalogA, null);
       const before = await allRows(legacy);
       expect(before.items.length).toBeGreaterThan(0);
-      expect(deploy(url.toString())).toContain("20261230000000_guild_domain");
+      const upgrade = deploy(url.toString());
+      expect(upgrade).toContain("20261230000000_guild_domain");
+      expect(upgrade).toContain("20261231000000_discord_oauth_access_control");
       expect(await allRows(legacy)).toEqual(before);
       expect(deploy(url.toString())).toContain("No pending migrations");
       const history = await legacy.$queryRaw<
@@ -735,6 +737,7 @@ describe("guild migration and catalog isolation", () => {
       expect(history.map((row) => row.migration_name)).toEqual([
         historicalName,
         "20261230000000_guild_domain",
+        "20261231000000_discord_oauth_access_control",
       ]);
     } finally {
       try {

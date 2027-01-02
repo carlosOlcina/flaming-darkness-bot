@@ -27,12 +27,16 @@ const mockEnv = {
   NODE_ENV: 'test',
   DISCORD_MODE: 'mock',
   DISCORD_GUILD_ID: guildId,
+  DISCORD_ADMIN_ROLE_ID: '123456789012345679',
+  WEB_ORIGIN: 'http://localhost:5173',
   PORT: '0',
 };
 const realEnv = {
   ...mockEnv,
   DISCORD_MODE: 'real',
   DISCORD_BOT_TOKEN: token,
+  DISCORD_CLIENT_ID: '123456789012345680',
+  DISCORD_CLIENT_SECRET: 'synthetic-oauth-secret',
 };
 
 function isolatePersistence() {
@@ -253,6 +257,20 @@ describe('Discord startup failures', () => {
     await expect(
       bootstrap({ ...mockEnv, NODE_ENV: 'production' }),
     ).rejects.toThrow('NODE_ENV');
+    expect(login).not.toHaveBeenCalled();
+    expect(listen).not.toHaveBeenCalled();
+  });
+
+  it('R1/R2/R30 refuses invalid OAuth startup configuration before HTTP or a Discord connection', async () => {
+    await expect(
+      bootstrap({ ...mockEnv, DISCORD_ADMIN_ROLE_ID: undefined }),
+    ).rejects.toThrow('DISCORD_ADMIN_ROLE_ID');
+    await expect(
+      bootstrap({ ...realEnv, DISCORD_CLIENT_SECRET: undefined }),
+    ).rejects.toThrow('DISCORD_CLIENT_SECRET');
+    await expect(
+      bootstrap({ ...realEnv, WEB_ORIGIN: 'http://web.example' }),
+    ).rejects.toThrow('WEB_ORIGIN');
     expect(login).not.toHaveBeenCalled();
     expect(listen).not.toHaveBeenCalled();
   });

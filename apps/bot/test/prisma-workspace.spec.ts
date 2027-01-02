@@ -56,7 +56,7 @@ interface TurboDevPlan {
 }
 
 describe('Prisma workspace', () => {
-  it('R19 forwards Discord variables and DATABASE_URL only to bot development', () => {
+  it('R19 and discord-oauth-access-control R31, R32 forward private configuration only to bot development', () => {
     const workspaceRoot = join(botDirectory, '../..');
     const workspacePackage: unknown = JSON.parse(
       readFileSync(join(workspaceRoot, 'package.json'), 'utf8'),
@@ -75,7 +75,11 @@ describe('Prisma workspace', () => {
           NODE_ENV: 'development',
           DISCORD_MODE: 'mock',
           DISCORD_GUILD_ID: '123456789012345678',
+          DISCORD_ADMIN_ROLE_ID: '123456789012345679',
           DISCORD_BOT_TOKEN: 'synthetic-turbo-token',
+          DISCORD_CLIENT_ID: '123456789012345680',
+          DISCORD_CLIENT_SECRET: 'synthetic-turbo-oauth-secret',
+          WEB_ORIGIN: 'http://127.0.0.1:5173',
         },
         encoding: 'utf8',
         timeout: 30000,
@@ -91,7 +95,11 @@ describe('Prisma workspace', () => {
           'DATABASE_URL',
           'DISCORD_MODE',
           'DISCORD_GUILD_ID',
+          'DISCORD_ADMIN_ROLE_ID',
           'DISCORD_BOT_TOKEN',
+          'DISCORD_CLIENT_ID',
+          'DISCORD_CLIENT_SECRET',
+          'WEB_ORIGIN',
           'NODE_ENV',
         ]),
       },
@@ -100,7 +108,11 @@ describe('Prisma workspace', () => {
           expect.stringMatching(/^DATABASE_URL=/),
           expect.stringMatching(/^DISCORD_MODE=/),
           expect.stringMatching(/^DISCORD_GUILD_ID=/),
+          expect.stringMatching(/^DISCORD_ADMIN_ROLE_ID=/),
           expect.stringMatching(/^DISCORD_BOT_TOKEN=/),
+          expect.stringMatching(/^DISCORD_CLIENT_ID=/),
+          expect.stringMatching(/^DISCORD_CLIENT_SECRET=/),
+          expect.stringMatching(/^WEB_ORIGIN=/),
           expect.stringMatching(/^NODE_ENV=/),
         ]),
       },
@@ -113,13 +125,23 @@ describe('Prisma workspace', () => {
       'DATABASE_URL',
       'DISCORD_MODE',
       'DISCORD_GUILD_ID',
+      'DISCORD_ADMIN_ROLE_ID',
       'DISCORD_BOT_TOKEN',
+      'DISCORD_CLIENT_ID',
+      'DISCORD_CLIENT_SECRET',
+      'WEB_ORIGIN',
     ]) {
-      expect(JSON.stringify(webTask?.environmentVariables)).not.toContain(name);
+      for (const task of plan.tasks.filter(
+        (item) => item.taskId !== 'bot#dev',
+      )) {
+        expect(JSON.stringify(task.environmentVariables)).not.toContain(name);
+      }
       expect(
         JSON.stringify(plan.globalCacheInputs.environmentVariables),
       ).not.toContain(name);
     }
+    expect(output).not.toContain('synthetic-turbo-token');
+    expect(output).not.toContain('synthetic-turbo-oauth-secret');
   }, 30000);
 
   it('generates the client without database credentials', () => {
@@ -316,7 +338,7 @@ describe('Prisma workspace', () => {
     }
   }, 35_000);
 
-  it('prepares database directly and reuses the Turbo build output', () => {
+  it('prepares database and contracts directly and reuses their Turbo build outputs', () => {
     const directory = mkdtempSync(join(tmpdir(), 'database-prepare-'));
     try {
       const fixture = join(directory, 'pnpm.mjs');
@@ -335,10 +357,14 @@ describe('Prisma workspace', () => {
         env: directEnv,
         encoding: 'utf8',
       });
-      expect(JSON.parse(direct)).toEqual([
-        '--filter',
-        '@flaming-darkness/database',
-        'build',
+      expect(
+        direct
+          .trim()
+          .split(/\r?\n/)
+          .map((line) => JSON.parse(line) as string[]),
+      ).toEqual([
+        ['--filter', '@flaming-darkness/database', 'build'],
+        ['--filter', '@flaming-darkness/contracts', 'build'],
       ]);
       const turbo = execFileSync(process.execPath, [runner], {
         env: { ...directEnv, TURBO_HASH: 'test-hash' },

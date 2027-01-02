@@ -97,7 +97,7 @@ afterAll(async () => {
 });
 
 describe('Guild domain PostgreSQL integration', () => {
-  it('R17: deploys and reapplies both migrations with complete history', async () => {
+  it('R17: deploys and reapplies all migrations with complete history', async () => {
     expect(runPrisma(['migrate', 'deploy'], fixtureUrl.toString())).toContain(
       'No pending migrations',
     );
@@ -110,6 +110,7 @@ describe('Guild domain PostgreSQL integration', () => {
     expect(history.rows.map((row) => row.migration_name)).toEqual([
       '20261223000000_albion_catalog',
       '20261230000000_guild_domain',
+      '20261231000000_discord_oauth_access_control',
     ]);
     const tables = await pool.query<{ table_name: string }>(
       `SELECT table_name FROM information_schema.tables WHERE table_schema = $1 AND table_name <> '_prisma_migrations'`,
@@ -125,6 +126,8 @@ describe('Guild domain PostgreSQL integration', () => {
         'AlbionItemTranslation',
         'AlbionSkill',
         'AlbionSkillTranslation',
+        'AuthSession',
+        'AuthRefreshToken',
         'Composition',
         'CompositionParty',
         'CompositionRole',
@@ -133,6 +136,8 @@ describe('Guild domain PostgreSQL integration', () => {
         'CtaSignup',
         'DiscordUser',
         'EquipmentSlot',
+        'GuildPermissionConfiguration',
+        'OAuthTransaction',
       ].sort(),
     );
   });

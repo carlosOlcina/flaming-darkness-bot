@@ -1,11 +1,11 @@
 import { ConsoleLogger, type LogLevel } from '@nestjs/common';
 
 export class DiscordLogger extends ConsoleLogger {
-  readonly #token: string;
+  readonly #secrets: readonly string[];
 
-  constructor(token: string) {
+  constructor(...secrets: string[]) {
     super({ json: false });
-    this.#token = token;
+    this.#secrets = secrets.filter(Boolean);
   }
 
   protected override formatMessage(
@@ -36,6 +36,9 @@ export class DiscordLogger extends ConsoleLogger {
   }
 
   private redactToken(text: string): string {
-    return text.replaceAll(this.#token, '[REDACTED]');
+    return this.#secrets.reduce(
+      (value, secret) => value.replaceAll(secret, '[REDACTED]'),
+      text,
+    );
   }
 }
