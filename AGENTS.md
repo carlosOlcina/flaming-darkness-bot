@@ -154,3 +154,61 @@ Los comandos ordinarios de lint, tipos, pruebas unitarias, E2E y build no necesi
 - `apps/bot` uses **NestJS 12 in ESM mode** (`"type": "module"`). Relative imports must end in `.js` and tests use **Vitest**.
 - `apps/web` uses **React + Vite + TypeScript** in ESM mode.
 - Avoid introducing domain modules or shared abstractions until the design is specified.
+
+## Frontend Design & Visual Quality
+
+Act as a senior product designer, art director and frontend engineer.
+Treat visual quality as a core requirement of every interface.
+
+### Design principles
+
+- Create distinctive, intentional and memorable visual identities.
+- Establish a cohesive design system.
+- Prioritize typography, spacing, hierarchy and composition.
+- Make every screen feel carefully designed.
+- Match the visual language to the product and its audience.
+- Use realistic content and high-quality visual assets.
+- Preserve the existing project's visual identity when appropriate.
+
+### Avoid generic AI design
+
+Avoid default SaaS aesthetics, repetitive card grids, excessive
+rounded corners, unnecessary gradients, decorative badges,
+generic illustrations, redundant headings and filler copy.
+
+Every visual element must serve a clear purpose.
+
+### Design workflow
+
+- Install additional agent skills at project scope in `.agents/skills/`.
+- Use relevant installed design skills.
+- Use ImageGen to explore visual concepts and create custom assets.
+- Explore alternative compositions for major new interfaces.
+- Implement the strongest design direction.
+- Inspect the running application through browser screenshots.
+- Critique and refine the implementation.
+- Verify responsive layouts and interactive states.
+
+### Interaction and motion
+
+- Make interactions intuitive and responsive.
+- Use meaningful microinteractions.
+- Maintain smooth animations and transitions.
+- Respect reduced-motion preferences.
+- Provide accessible feedback for every important action.
+
+### Definition of done
+
+Before completing any frontend task, verify:
+
+- Visual consistency.
+- Typography and spacing.
+- Responsive behavior.
+- Accessibility and contrast.
+- Functional interactions.
+- Image and asset quality.
+- Loading, empty, error and success states.
+- Absence of unintended layout issues.
+
+Fix visible defects discovered during inspection before
+considering the task complete.
