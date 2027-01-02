@@ -45,7 +45,13 @@
     "bot#dev": {
       "cache": false,
       "persistent": true,
-      "passThroughEnv": ["DATABASE_URL"],
+      "passThroughEnv": [
+        "DATABASE_URL",
+        "DISCORD_MODE",
+        "DISCORD_GUILD_ID",
+        "DISCORD_BOT_TOKEN",
+        "NODE_ENV"
+      ],
       "dependsOn": ["^build"]
     },
     "@flaming-darkness/database#build": {

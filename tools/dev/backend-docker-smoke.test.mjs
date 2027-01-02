@@ -27,6 +27,8 @@ const user = "backend_smoke";
 const password = `synthetic-${randomUUID()}`;
 const deniedUser = "backend_denied_user";
 const deniedPassword = `synthetic-${randomUUID()}`;
+const syntheticDiscordToken = `synthetic-bot-token-${randomUUID()}`;
+const discordGuildId = "123456789012345678";
 const migrations = [
   "20261223000000_albion_catalog",
   "20261230000000_guild_domain",
@@ -156,13 +158,23 @@ async function http(port) {
   }
 }
 
-async function serverOptions(databaseUrl, internalPort = 3000) {
+async function serverOptions(
+  databaseUrl,
+  internalPort = 3000,
+  nodeEnv = "test",
+) {
   const port = await freePort();
   const options = [
     "--network",
     network,
     "--publish",
     `127.0.0.1:${port}:${internalPort}`,
+    "--env",
+    `NODE_ENV=${nodeEnv}`,
+    "--env",
+    "DISCORD_MODE=mock",
+    "--env",
+    `DISCORD_GUILD_ID=${discordGuildId}`,
   ];
   if (databaseUrl !== undefined)
     options.push("--env", `DATABASE_URL=${databaseUrl}`);
@@ -170,9 +182,18 @@ async function serverOptions(databaseUrl, internalPort = 3000) {
   return { port, options };
 }
 
-async function startServer(suffix, databaseUrl, internalPort = 3000) {
+async function startServer(
+  suffix,
+  databaseUrl,
+  internalPort = 3000,
+  nodeEnv = "test",
+) {
   const name = `${runId}-${suffix}`;
-  const { port, options } = await serverOptions(databaseUrl, internalPort);
+  const { port, options } = await serverOptions(
+    databaseUrl,
+    internalPort,
+    nodeEnv,
+  );
   run(name, options, image);
   return { name, port };
 }
@@ -269,7 +290,10 @@ function verifyContext() {
     for (const file of files) {
       const path = join(context, file);
       mkdirSync(dirname(path), { recursive: true });
-      writeFileSync(path, marker);
+      writeFileSync(
+        path,
+        `${marker}\nDISCORD_BOT_TOKEN=${syntheticDiscordToken}\n`,
+      );
     }
     writeFileSync(
       join(context, "Dockerfile"),
@@ -286,7 +310,7 @@ function verifyContext() {
     const archive = docker(["cp", `${probe}:/context`, "-"]).stdout;
     assert.ok(archive.includes("public.txt") && archive.includes("allowed"));
     assert.ok(
-      !archive.includes(marker),
+      !archive.includes(marker) && !archive.includes(syntheticDiscordToken),
       "A synthetic secret entered the Docker context",
     );
     for (const file of files)
@@ -316,14 +340,16 @@ function verifyImage() {
   assert.ok(
     config.Env.every(
       (value) =>
-        !/^(?:DATABASE_URL|TEST_DATABASE_URL|DISCORD_CLIENT_SECRET|ASSET_S3_SECRET_ACCESS_KEY)=/.test(
+        !/^(?:DATABASE_URL|TEST_DATABASE_URL|DISCORD_CLIENT_SECRET|DISCORD_BOT_TOKEN|ASSET_S3_SECRET_ACCESS_KEY)=/.test(
           value,
         ),
     ),
   );
   const imageHistory = docker(["history", "--no-trunc", image]).stdout;
   assert.ok(
-    !imageHistory.includes(password) && !imageHistory.includes(deniedPassword),
+    !imageHistory.includes(password) &&
+      !imageHistory.includes(deniedPassword) &&
+      !imageHistory.includes(syntheticDiscordToken),
   );
 
   const script = `import assert from 'node:assert/strict';
@@ -675,6 +701,39 @@ test(
       await t.test("R8: serves API on overridden internal port", async () => {
         await waitHttp(await startServer("custom-port", url(), 4321));
       });
+
+      await t.test(
+        "discord-bot-foundation R13, R14: mock starts without token only outside production",
+        async () => {
+          const mockResponse = await fetch(
+            `http://127.0.0.1:${server.port}/discord/mock/interactions`,
+            {
+              method: "POST",
+              headers: { "content-type": "application/json" },
+              body: JSON.stringify({
+                command: "ping",
+                guildId: discordGuildId,
+              }),
+              signal: AbortSignal.timeout(3000),
+            },
+          );
+          assert.equal(mockResponse.status, 200);
+          assert.deepEqual(await mockResponse.json(), {
+            status: "ok",
+            content: "Pong!",
+            ephemeral: true,
+          });
+          await waitFailed(
+            await startServer(
+              "discord-mock-production",
+              url(),
+              3000,
+              "production",
+            ),
+            /DISCORD_MODE=mock requires NODE_ENV=development or test/,
+          );
+        },
+      );
 
       await t.test(
         "R9: rejects missing URL, invalid URL and rejected database connection",
