@@ -729,6 +729,7 @@ describe("guild migration and catalog isolation", () => {
       const upgrade = deploy(url.toString());
       expect(upgrade).toContain("20261230000000_guild_domain");
       expect(upgrade).toContain("20261231000000_discord_oauth_access_control");
+      expect(upgrade).toContain("20270101000000_composition_management_api");
       expect(await allRows(legacy)).toEqual(before);
       expect(deploy(url.toString())).toContain("No pending migrations");
       const history = await legacy.$queryRaw<
@@ -738,6 +739,7 @@ describe("guild migration and catalog isolation", () => {
         historicalName,
         "20261230000000_guild_domain",
         "20261231000000_discord_oauth_access_control",
+        "20270101000000_composition_management_api",
       ]);
     } finally {
       try {

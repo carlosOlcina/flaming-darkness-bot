@@ -164,6 +164,7 @@ describe('HTTP OAuth, sessions and guild authorization (isolated provider and st
       guildId: config.guildId,
       roleIds: ['700000000000000005'],
       isAdmin: false,
+      permissions: [],
     });
     expect(JSON.stringify(member.body)).not.toContain(token(access));
     expect(JSON.stringify(member.body)).not.toContain(token(refresh));
@@ -373,8 +374,14 @@ describe('HTTP OAuth, sessions and guild authorization (isolated provider and st
     expect((await getSettings().expect(200)).body).toMatchObject({
       revision: 0,
       adminRoleId: config.adminRoleId,
-      availablePermissions: [],
-      policy: { schemaVersion: 1, roleGrants: [] },
+      availablePermissions: [
+        {
+          id: 'composition.create',
+          label: 'Crear composiciones',
+          scope: 'user',
+        },
+      ],
+      policy: { schemaVersion: 1, roleGrants: [], userGrants: [] },
       updatedAt: null,
       outdatedRoleIds: [],
     });
@@ -423,6 +430,97 @@ describe('HTTP OAuth, sessions and guild authorization (isolated provider and st
       policy: { roleGrants: [] },
       outdatedRoleIds: [memberRole],
     });
+  });
+
+  it('composition-management-api R30–R39/R45/R46 grants and revokes a member permission without another session', async () => {
+    const admin = await login('admin');
+    const member = await login();
+    const memberId = '700000000000000002';
+    const grant = { discordId: memberId, permissions: ['composition.create'] };
+    const base = { revision: 1, roleGrants: [] };
+    store.policies.set(config.guildId, {
+      revision: 1,
+      policy: { schemaVersion: 1, roleGrants: [] },
+      updatedAt: new Date(),
+    });
+    const readSettings = () =>
+      get('/api/guild/permissions').set('Cookie', admin.access);
+    const readMe = () => get('/api/auth/me').set('Cookie', member.access);
+    expect((await readSettings().expect(200)).body).toMatchObject({
+      policy: { userGrants: [] },
+    });
+    expect((await readMe().expect(200)).body).toMatchObject({
+      permissions: [],
+    });
+    await get('/api/guild/permissions')
+      .set('Cookie', member.access)
+      .expect(403);
+    await putPolicy(member.access, { ...base, userGrants: [grant] }).expect(
+      403,
+    );
+    for (const userGrants of [
+      [grant, grant],
+      [{ ...grant, discordId: 'invalid' }],
+      [{ ...grant, discordId: '700000000000000003' }],
+      [{ ...grant, permissions: [] }],
+      [{ ...grant, permissions: ['admin'] }],
+    ])
+      await putPolicy(admin.access, { ...base, userGrants }).expect(400);
+    await putPolicy(admin.access, {
+      ...base,
+      roleGrants: [
+        { roleId: '700000000000000005', permissions: ['composition.create'] },
+      ],
+    }).expect(400);
+    expect((await readSettings().expect(200)).body).toMatchObject({
+      revision: 1,
+    });
+    expect(
+      (
+        await putPolicy(admin.access, { ...base, userGrants: [grant] }).expect(
+          200,
+        )
+      ).body,
+    ).toMatchObject({
+      revision: 2,
+      policy: { userGrants: [grant] },
+    });
+    await putPolicy(admin.access, { ...base, userGrants: [] }).expect(409);
+    expect((await readMe().expect(200)).body).toMatchObject({
+      permissions: ['composition.create'],
+    });
+    expect(
+      (await putPolicy(admin.access, { ...base, revision: 2 }).expect(200))
+        .body,
+    ).toMatchObject({
+      revision: 3,
+      policy: { userGrants: [grant] },
+    });
+    const departed = await login();
+    vi.spyOn(gateway, 'getMember').mockResolvedValueOnce(null);
+    await get('/api/auth/me').set('Cookie', departed.access).expect(403);
+    expect(
+      (
+        await putPolicy(admin.access, {
+          ...base,
+          revision: 3,
+          userGrants: [],
+        }).expect(200)
+      ).body,
+    ).toMatchObject({
+      revision: 4,
+      policy: { userGrants: [] },
+    });
+    expect((await readMe().expect(200)).body).toMatchObject({
+      permissions: [],
+    });
+    expect(
+      (await get('/api/auth/me').set('Cookie', admin.access).expect(200)).body,
+    ).toMatchObject({ permissions: ['composition.create'] });
+    vi.spyOn(store, 'getPolicy').mockRejectedValueOnce(
+      new Error('private data'),
+    );
+    await readMe().expect(503, { statusCode: 503, code: 'AUTH_UNAVAILABLE' });
   });
 
   it('R17/R32 revokes previous session only after successful replacement and handles persistence faults without leaking data', async () => {

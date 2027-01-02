@@ -3,6 +3,8 @@ import { readFileSync } from 'node:fs';
 import { Pool } from 'pg';
 import { PrismaClient, createPrismaAdapter } from '@flaming-darkness/database';
 import { PrismaAuthRepository } from '../src/auth/auth.repository.js';
+import { GuildPermissionService } from '../src/auth/guild-permission.service.js';
+import { MockDiscordAuthGateway } from '../src/auth/discord-auth.gateway.js';
 import {
   ACCESS_TTL,
   hashToken,
@@ -196,7 +198,7 @@ it('R26/R28 persists permission policy, handles initial creation and revision ra
   ).rejects.toMatchObject({ code: 'PERMISSION_REVISION_CONFLICT' });
 });
 
-it('R33 upgrades a previously migrated guild and Albion catalog, preserving existing identities and compositions', async () => {
+it('R33 and composition-management-api R44 upgrade a populated guild and Albion catalog preserving historical relationships', async () => {
   const connection = await pool.connect();
   try {
     await connection.query('CREATE SCHEMA "' + upgradeSchema + '"');
@@ -254,8 +256,120 @@ it('R33 upgrades a previously migrated guild and Albion catalog, preserving exis
         )
       ).rows,
     ).toEqual([{ count: 0 }]);
+    const partyId = randomUUID();
+    const roleId = randomUUID();
+    const slotId = randomUUID();
+    const ctaId = randomUUID();
+    await connection.query(
+      'INSERT INTO "CompositionParty" (id, "compositionId", name, position) VALUES ($1,$2,$3,1)',
+      [partyId, compositionId, 'Party'],
+    );
+    await connection.query(
+      'INSERT INTO "CompositionRole" (id, "compositionId", "partyId", name, position) VALUES ($1,$2,$3,$4,1)',
+      [roleId, compositionId, partyId, 'Tank'],
+    );
+    await connection.query(
+      'INSERT INTO "CompositionSlot" (id, "compositionId", "roleId", position) VALUES ($1,$2,$3,1)',
+      [slotId, compositionId, roleId],
+    );
+    await connection.query(
+      'INSERT INTO "Cta" (id, "compositionId", "organizerDiscordId", name, "scheduledAt") VALUES ($1,$2,$3,$4,$5)',
+      [ctaId, compositionId, discordId, 'Past', now],
+    );
+    await connection.query(
+      'INSERT INTO "CtaSignup" ("ctaId", "compositionId", "slotId", "playerDiscordId") VALUES ($1,$2,$3,$4)',
+      [ctaId, compositionId, slotId, discordId],
+    );
+    await connection.query(
+      'INSERT INTO "GuildPermissionConfiguration" ("guildId", revision, policy, "updatedAt", "updatedByDiscordId") VALUES ($1,1,$2,$3,$4)',
+      [guildId, { schemaVersion: 1, roleGrants: [] }, now, discordId],
+    );
+    const preservedTables = [
+      'AlbionCategory',
+      'CompositionParty',
+      'CompositionRole',
+      'CompositionSlot',
+      'Cta',
+      'CtaSignup',
+      'GuildPermissionConfiguration',
+    ];
+    const snapshot = async () => {
+      const rows: unknown[] = [];
+      for (const table of preservedTables)
+        rows.push(
+          (await connection.query('SELECT * FROM "' + table + '"')).rows,
+        );
+      return rows;
+    };
+    const before = await snapshot();
+    await connection.query(
+      readFileSync(
+        new URL(
+          '../../../packages/database/prisma/migrations/20270101000000_composition_management_api/migration.sql',
+          import.meta.url,
+        ),
+        'utf8',
+      ),
+    );
+    expect(await snapshot()).toEqual(before);
+    expect(
+      (await connection.query('SELECT id,name,"deletedAt" FROM "Composition"'))
+        .rows,
+    ).toEqual([
+      { id: compositionId, name: 'Existing composition', deletedAt: null },
+    ]);
   } finally {
     await connection.query('SET search_path TO "' + schema + '"');
     connection.release();
   }
+});
+
+it('composition-management-api R30/R31/R34/R35/R36 persists, preserves and revokes individual grants', async () => {
+  const config = {
+    mode: 'mock' as const,
+    guildId,
+    adminRoleId: '123456789012345679',
+    webOrigin: 'https://web.test',
+    secureCookies: true,
+  };
+  await client.guildPermissionConfiguration.upsert({
+    where: { guildId },
+    create: {
+      guildId,
+      revision: 1,
+      policy: { schemaVersion: 1, roleGrants: [] },
+      updatedAt: now,
+      updatedByDiscordId: discordId,
+    },
+    update: { revision: 1, policy: { schemaVersion: 1, roleGrants: [] } },
+  });
+  const grant = {
+    discordId: '700000000000000002',
+    permissions: ['composition.create'],
+  };
+  const gateway = new MockDiscordAuthGateway(config);
+  const service = new GuildPermissionService(config, repository, gateway);
+  expect((await service.get()).policy.userGrants).toEqual([]);
+  await service.update(
+    { revision: 1, roleGrants: [], userGrants: [grant] },
+    discordId,
+  );
+  const fresh = new GuildPermissionService(
+    config,
+    new PrismaAuthRepository(client),
+    gateway,
+  );
+  expect((await fresh.get()).policy.userGrants).toEqual([grant]);
+  expect(
+    (await fresh.update({ revision: 2, roleGrants: [] }, discordId)).policy
+      .userGrants,
+  ).toEqual([grant]);
+  await expect(
+    service.update({ revision: 2, roleGrants: [], userGrants: [] }, discordId),
+  ).rejects.toMatchObject({ code: 'PERMISSION_REVISION_CONFLICT' });
+  await service.update(
+    { revision: 3, roleGrants: [], userGrants: [] },
+    discordId,
+  );
+  expect((await fresh.get()).policy.userGrants).toEqual([]);
 });

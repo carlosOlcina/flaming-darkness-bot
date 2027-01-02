@@ -144,7 +144,56 @@ El backend utiliza tres cookies `HttpOnly; SameSite=Lax` sin atributo Domain. La
 
 En modo mock, con Vite reenviando `/api`, abre `http://127.0.0.1:5173/api/auth/discord/login?profile=admin` en el navegador. Después del retorno al dashboard, consulta `/api/auth/me` en el mismo origen. Los perfiles `admin`, `member`, `outsider`, `denied`, `unavailable` e `invalid-response` simulan respectivamente administrador, miembro, usuario externo, rechazo, indisponibilidad y respuesta inválida, usando únicamente IDs sintéticos y sin llamadas reales a Discord. Los fallos devuelven un código enumerado en `authError` bajo la URL del dashboard. `DISCORD_MODE=mock` está limitado a `NODE_ENV=development` o `NODE_ENV=test`.
 
-El cliente web puede solicitar `/api/auth/me` y, ante HTTP 401, intentar una renovación coordinada con `POST /api/auth/refresh`. Si se renueva correctamente, el navegador actualiza las cookies y puede volver a consultar la identidad. El futuro cliente serializará las renovaciones incluso entre pestañas y pedirá un nuevo login cuando una renovación resulte definitivamente inválida o tenga un resultado indeterminado. El backend usa una política de permisos por defecto almacenada en JSON y guarda las personalizaciones de forma persistente en PostgreSQL. El catálogo inicial de capacidades delegables está vacío, por decisión del gremio. El ID del Maestro de gremio sigue dependiendo de la variable obligatoria de entorno. La futura interfaz de permisos consumirá el contrato administrativo GET/PUT, con el campo `revision` de la última lectura para evitar que una actualización concurrente se sobrescriba.
+El cliente web puede solicitar `/api/auth/me` y, ante HTTP 401, intentar una renovación coordinada con `POST /api/auth/refresh`. Si se renueva correctamente, el navegador actualiza las cookies y puede volver a consultar la identidad. El futuro cliente serializará las renovaciones incluso entre pestañas y pedirá un nuevo login cuando una renovación resulte definitivamente inválida o tenga un resultado indeterminado. El backend usa una política de permisos por defecto almacenada en JSON y guarda las personalizaciones de forma persistente en PostgreSQL. El primer permiso delegable es `composition.create`, de ámbito individual. El ID del Maestro de gremio sigue dependiendo de la variable obligatoria de entorno. La futura interfaz de permisos consumirá el contrato administrativo GET/PUT, con el campo `revision` de la última lectura para evitar que una actualización concurrente se sobrescriba.
+
+## API de composiciones
+
+Las composiciones son plantillas reutilizables para CTA. Todos los miembros actuales del gremio pueden consultarlas y podrán seleccionarlas para crear CTA en la futura feature correspondiente. El Maestro de gremio puede crear, renombrar y eliminar plantillas, además de conceder a miembros individuales el permiso de creación.
+
+El administrador utiliza `PUT /api/guild/permissions` con la revisión de la última lectura y la lista completa de concesiones individuales. Por ejemplo:
+
+```json
+{
+  "revision": 0,
+  "roleGrants": [],
+  "userGrants": [
+    { "discordId": "700000000000000002", "permissions": ["composition.create"] }
+  ]
+}
+```
+
+La pertenencia al gremio se comprueba al conceder un permiso nuevo. Para revocar se envía la lista sin ese usuario, o vacía si se revocan todos. Una petición anterior que omita `userGrants` conserva la lista vigente; una revisión obsoleta devuelve 409. `GET /api/auth/me` contiene `permissions` con los permisos efectivos, actualizados en cada solicitud. La autorización se comprueba también en el servidor al crear.
+
+Todas las rutas requieren la cookie de sesión válida. Cada escritura requiere el encabezado `Origin` exacto de `WEB_ORIGIN`.
+
+| Método | Ruta                          | Respuesta de éxito          | Permiso                                          |
+| ------ | ----------------------------- | --------------------------- | ------------------------------------------------ |
+| POST   | `/api/guild/compositions`     | 201, árbol de composición   | Administrador o miembro con `composition.create` |
+| GET    | `/api/guild/compositions`     | 200, array de composiciones | Miembro                                          |
+| GET    | `/api/guild/compositions/:id` | 200, árbol de composición   | Miembro                                          |
+| PATCH  | `/api/guild/compositions/:id` | 200, árbol actualizado      | Administrador                                    |
+| DELETE | `/api/guild/compositions/:id` | 204, sin cuerpo             | Administrador                                    |
+
+Ejemplo de creación:
+
+```json
+{
+  "name": "Roaming",
+  "parties": [
+    {
+      "roles": [
+        { "name": "Tank", "capacity": 1 },
+        { "name": "Healer", "capacity": 2 }
+      ]
+    },
+    { "name": "Flanco", "roles": [{ "name": "DPS", "capacity": 3 }] }
+  ]
+}
+```
+
+Cada composición contiene al menos una party y cada party al menos un rol. Las capacidades son enteros positivos, limitados únicamente por el máximo entero de PostgreSQL, y se materializan en plazas individuales con identificadores UUID. Los nombres se normalizan eliminando espacios en los extremos y deben tener de 1 a 100 unidades UTF-16. Las parties sin nombre reciben `Party N`. Los nombres repetidos son válidos. El árbol devuelto contiene IDs, nombres y posiciones en orden, capacidad y plazas de cada rol. El listado devuelve las composiciones disponibles de más reciente a más antigua, con desempate por ID.
+
+`PATCH` admite exclusivamente `{ "name": "Nuevo nombre" }`. La estructura de roles y plazas permanece fija. Si la composición tiene CTA con fecha programada igual o posterior al instante efectivo de borrado (UTC), incluyendo los cancelados, DELETE devuelve 409 `COMPOSITION_IN_USE`. Cuando todos sus CTA son pasados, el borrado lógico conserva la composición, sus plazas, CTA e inscripciones históricos, y la retira del listado y del uso en CTA nuevos. Los UUID inválidos devuelven 400 `INVALID_COMPOSITION_ID`; los UUID inexistentes o retirados devuelven 404 `COMPOSITION_NOT_FOUND`. Las entradas inválidas devuelven 400 `INVALID_COMPOSITION`, y los errores inesperados de persistencia devuelven 503 `COMPOSITION_UNAVAILABLE`.
 
 ## Imagen Docker del backend
 
